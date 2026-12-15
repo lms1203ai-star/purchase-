@@ -1012,8 +1012,8 @@
                 <input type="datetime-local" id="ed-deadline" />
               </div>
               <div class="field">
-                <label>成團目標金額（進度條用）</label>
-                <input type="number" id="ed-target" min="0" value="3000" />
+                <label>成團目標金額（0 或留空＝不設限）</label>
+                <input type="number" id="ed-target" min="0" value="0" placeholder="0 ＝ 不設限" />
               </div>
               <div class="field">
                 <label>變更後台管理密碼（不改請留空）</label>
@@ -1050,8 +1050,8 @@
                 <input type="number" id="ed-total-shipping" min="0" value="120" />
               </div>
               <div class="field">
-                <label>滿額免運門檻（0 代表不免運）</label>
-                <input type="number" id="ed-free-shipping" min="0" value="2000" />
+                <label>滿額免運門檻（0 ＝ 不免運；全團免運請將總運費設 0）</label>
+                <input type="number" id="ed-free-shipping" min="0" value="0" placeholder="0 ＝ 不免運" />
               </div>
               <div class="field">
                 <label>全團優惠類型</label>
@@ -1080,9 +1080,15 @@
             </div>
 
             <hr style="border:none; border-top:1px solid var(--border-soft); margin:16px 0;" />
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
               <span style="font-weight:700; font-size:14.5px;"><span data-icon="box"></span> 商品品項管理（支援官網連結＋本機選圖自動壓縮 ≤480px）</span>
-              <button class="btn btn-primary btn-sm" onclick="addEditorItemRow()">＋ 新增商品</button>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                <select id="catalog-select" style="font-size:12.5px; padding:4px 8px; max-width:220px;">
+                  <option value="">（選擇曾儲存的常用商品帶入）</option>
+                </select>
+                <button class="btn btn-sm" onclick="insertSelectedCatalogItem()">帶入常用商品</button>
+                <button class="btn btn-primary btn-sm" onclick="addEditorItemRow()">＋ 新增商品</button>
+              </div>
             </div>
             <div id="editor-items-list" style="display:flex; flex-direction:column; gap:10px;"></div>
           </div>
@@ -1227,8 +1233,8 @@
 
   <script>
     /* ==================== 版本資訊常數 ==================== */
-    const APP_VERSION = 'v1.2.2';
-    const APP_BUILD_DATE = '2026-12-15 16:28';
+    const APP_VERSION = 'v1.2.4';
+    const APP_BUILD_DATE = '2026-12-15 17:35';
 
     /* ==================== 扁平化 SVG 圖示庫（嚴禁 Emoji） ==================== */
 
@@ -1279,7 +1285,9 @@
       GAS_URL: 'mgb_gas_url_v1',
       DEMO_DB: 'mgb_demo_db_v1',
       BRAND_CFG: 'mgb_brand_cfg_v1',
-      VIEWPORT: 'mgb_viewport_v1'
+      VIEWPORT: 'mgb_viewport_v1',
+      ADMIN_PWD: 'mgb_admin_pwd_v1',
+      ITEM_CATALOG: 'mgb_item_catalog_v1'
     };
 
     const DEFAULT_BRAND = {
@@ -1468,6 +1476,7 @@
       if (paramGroup) state.activeGroupId = paramGroup;
 
       loadBrandFromLocal();
+      refreshCatalogDropdown();
       await refreshData(false);
     });
 
@@ -1873,12 +1882,12 @@
       tags.push(cfg.calcOrder === 'independent' ? `${icon('scale')} 優惠與運費獨立算` : `${icon('scale')} 先扣優惠再算運費`);
       document.getElementById('active-group-rules-tags').innerHTML = tags.map(t => `<span class="badge badge-unpaid">${t}</span>`).join('');
 
-      // 進度條
+      // 進度條（成團目標金額為 0 時視為「不設限」）
       const target = Math.max(0, Number(cfg.targetAmount || 0));
       const pct = target > 0 ? Math.min(100, Math.round((totalGroupSubtotal / target) * 100)) : 100;
       document.getElementById('progress-label').textContent = `目前全團累計：$${totalGroupSubtotal}（共 ${activeOrders.length} 人跟單）`;
-      document.getElementById('progress-target-label').textContent = target > 0 ? `目標：$${target} (${pct}%)` : '無最低成團門檻';
-      document.getElementById('progress-bar-fill').style.width = `${pct}%`;
+      document.getElementById('progress-target-label').textContent = target > 0 ? `目標：$${target} (${pct}%)` : '成團目標：不設限';
+      document.getElementById('progress-bar-fill').style.width = target > 0 ? `${pct}%` : (totalGroupSubtotal > 0 ? '100%' : '0%');
 
       const freeThresh = Number(cfg.freeShippingThreshold || 0);
       if (freeThresh > 0) {
@@ -2347,6 +2356,61 @@
       }
     }
 
+        /* ==================== 常用商品庫與密碼持久化 ==================== */
+    function saveItemsToCatalog(items) {
+      if (!Array.isArray(items) || items.length === 0) return;
+      try {
+        const existing = JSON.parse(localStorage.getItem(STORAGE_KEYS.ITEM_CATALOG) || '[]');
+        const map = new Map();
+        existing.forEach(it => { if (it && it.name) map.set(it.name.trim(), it); });
+        items.forEach(it => {
+          if (it && it.name && it.name.trim()) {
+            map.set(it.name.trim(), {
+              id: it.id || ('CAT_' + Date.now()),
+              name: it.name.trim(),
+              spec: it.spec || '',
+              price: Number(it.price || 0),
+              officialUrl: it.officialUrl || '',
+              imageUrl: it.imageUrl || ''
+            });
+          }
+        });
+        localStorage.setItem(STORAGE_KEYS.ITEM_CATALOG, JSON.stringify(Array.from(map.values()).slice(-50)));
+        refreshCatalogDropdown();
+      } catch (e) {}
+    }
+
+    function refreshCatalogDropdown() {
+      const sel = document.getElementById('catalog-select');
+      if (!sel) return;
+      let list = [];
+      try {
+        list = JSON.parse(localStorage.getItem(STORAGE_KEYS.ITEM_CATALOG) || '[]');
+      } catch (e) {}
+      sel.innerHTML = '<option value="">（選擇曾儲存的常用商品帶入）</option>' +
+        list.map((it, idx) => `<option value="${idx}">${escapeHtml(it.name)} ($${Number(it.price || 0)})</option>`).join('');
+    }
+
+    function insertSelectedCatalogItem() {
+      const sel = document.getElementById('catalog-select');
+      if (!sel || sel.value === '') return showToast('請先從下拉選單選擇一項常用商品');
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.ITEM_CATALOG) || '[]');
+        const picked = list[Number(sel.value)];
+        if (!picked) return;
+        state.editorItems.push({
+          id: 'ITEM_' + Date.now() + '_' + Math.floor(Math.random() * 100),
+          name: picked.name,
+          spec: picked.spec || '',
+          price: Number(picked.price || 0),
+          officialUrl: picked.officialUrl || '',
+          imageUrl: picked.imageUrl || ''
+        });
+        renderEditorItems();
+        showToast(`已帶入常用商品：${picked.name}`);
+      } catch (e) {}
+    }
+
     /* ==================== 開團者管理後台 ==================== */
     function switchMainTab(tab) {
       const isMember = tab === 'member';
@@ -2373,12 +2437,15 @@
           const data = await res.json();
           if (!data.ok) throw new Error(data.message || '管理密碼錯誤');
         } else {
-          if (pwd !== 'admin123' && pwd !== state.adminPassword) {
+          const savedPwd = localStorage.getItem(STORAGE_KEYS.ADMIN_PWD) || '';
+          const validLocal = pwd === 'admin123' || (savedPwd && pwd === savedPwd) || (state.adminPassword && pwd === state.adminPassword);
+          if (!validLocal) {
             throw new Error('管理密碼錯誤，請重新確認');
           }
         }
         state.adminUnlocked = true;
         state.adminPassword = pwd;
+        localStorage.setItem(STORAGE_KEYS.ADMIN_PWD, pwd);
         document.getElementById('admin-lock-box').classList.add('hidden');
         document.getElementById('admin-panel').classList.remove('hidden');
         renderAdminView();
@@ -2426,12 +2493,12 @@
       document.getElementById('editor-mode-title').innerHTML = `${icon('sparkles')} 建立全新團購活動`;
       document.getElementById('ed-title').value = '';
       document.getElementById('ed-deadline').value = '';
-      document.getElementById('ed-target').value = 3000;
+      document.getElementById('ed-target').value = 0;
       document.getElementById('ed-desc').value = '匯款帳號：\n取貨時間與地點：';
       document.getElementById('ed-calc-order').value = 'discount_first';
       document.getElementById('ed-split-mode').value = 'by_amount';
       document.getElementById('ed-total-shipping').value = 120;
-      document.getElementById('ed-free-shipping').value = 2000;
+      document.getElementById('ed-free-shipping').value = 0;
       document.getElementById('ed-discount-type').value = 'none';
       document.getElementById('ed-discount-threshold').value = 0;
       document.getElementById('ed-discount-value').value = 0;
@@ -2656,7 +2723,11 @@
           } else {
             await callGasPost({ action: 'updateGroup', adminPassword: state.adminPassword, groupId: state.activeGroupId, group: groupPayload });
           }
-          if (newAdminPassword) state.adminPassword = newAdminPassword;
+          if (newAdminPassword) {
+            state.adminPassword = newAdminPassword;
+            localStorage.setItem(STORAGE_KEYS.ADMIN_PWD, newAdminPassword);
+          }
+          saveItemsToCatalog(cleanItems);
           state.isCreatingNewGroup = false;
           document.getElementById('ed-new-password').value = '';
           await refreshData(false);
@@ -2671,7 +2742,11 @@
             Object.assign(cur, groupPayload, { updatedAt: now });
             if (cur.status !== 'closed') recalculateLocalDemoOrders(cur.groupId, false);
           }
-          if (newAdminPassword) state.adminPassword = newAdminPassword;
+          if (newAdminPassword) {
+            state.adminPassword = newAdminPassword;
+            localStorage.setItem(STORAGE_KEYS.ADMIN_PWD, newAdminPassword);
+          }
+          saveItemsToCatalog(cleanItems);
           state.isCreatingNewGroup = false;
           document.getElementById('ed-new-password').value = '';
           saveDemoDb();
