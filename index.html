@@ -284,6 +284,8 @@
       border-radius: var(--radius-sm);
       padding: 8px 11px;
       outline: none;
+      max-width: 100%;
+      width: 100%;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
@@ -642,10 +644,22 @@
       gap: 5px;
     }
 
+    .form-grid {
+      align-items: start;
+    }
+
+    .field {
+      min-width: 0;
+    }
+
     .field label {
       font-size: 12.5px;
       font-weight: 600;
       color: var(--text-sub);
+      line-height: 1.35;
+      min-height: 34px;
+      display: flex;
+      align-items: flex-end;
     }
 
     .muted { color: var(--text-sub); font-size: 13px; }
@@ -735,7 +749,7 @@
       <div class="nav-toolbar">
         <div class="group-selector-wrap">
           <label for="group-select" style="font-weight:700; font-size:13.5px;">目前團購：</label>
-          <select id="group-select" onchange="onSelectGroup(this.value)" style="min-width:220px; font-weight:600;"></select>
+          <select id="group-select" onchange="onSelectGroup(this.value)" style="min-width:200px; max-width:340px; width:auto; font-weight:600;"></select>
           <span id="group-status-badge" class="badge badge-open">開放跟單中</span>
           <button class="btn btn-sm" onclick="copyShareLink()" title="複製直達此團的網址"><span data-icon="link"></span> 分享此團網址</button>
         </div>
@@ -903,7 +917,7 @@
             <div style="display:flex; flex-direction:column; gap:8px;">
               <input type="text" id="msg-author" placeholder="你的暱稱" />
               <div style="display:flex; gap:6px;">
-                <input type="text" id="msg-content" placeholder="想問什麼或許願下一團..." style="flex:1;" />
+                <input type="text" id="msg-content" placeholder="想問什麼或許願下一團..." style="flex:1; width:auto;" />
                 <button class="btn btn-primary" id="btn-send-msg" onclick="submitMessage(false)">送出</button>
               </div>
             </div>
@@ -918,7 +932,7 @@
           <h3 style="margin-top:0;"><span data-icon="lock"></span> 開團者管理後台驗證</h3>
           <p class="muted">請輸入管理密碼以解鎖開團設定、商品圖片壓縮上傳、對帳核銷與資料匯出工具。</p>
           <div style="display:flex; gap:8px; margin-top:12px;">
-            <input type="password" id="admin-password-input" placeholder="輸入管理密碼" style="flex:1;" onkeydown="if(event.key==='Enter') unlockAdmin()" />
+            <input type="password" id="admin-password-input" placeholder="輸入管理密碼" style="flex:1; width:auto;" onkeydown="if(event.key==='Enter') unlockAdmin()" />
             <button class="btn btn-primary" id="btn-unlock-admin" onclick="unlockAdmin()">解鎖後台</button>
           </div>
           <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--border-soft); display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -955,8 +969,8 @@
             </div>
 
             <div class="form-grid" style="margin-top:12px;">
-              <div class="field" style="grid-column: span 2;">
-                <label>跑馬燈公告內容（顯示於平台名稱下方，留空則隱藏跑馬燈）</label>
+              <div class="field" style="grid-column: 1 / -1;">
+                <label>跑馬燈公告內容（留空則隱藏）</label>
                 <input type="text" id="cfg-marquee-text" placeholder="輸入跑馬燈公告內容，例如：本週五 18:00 準時結單！滿 2000 元享免運優惠～" />
               </div>
               <div class="field">
@@ -967,11 +981,11 @@
 
             <div class="form-grid" style="margin-top:12px;">
               <div class="field">
-                <label>自訂手繪背景圖（貼上網址，或留空使用內建日式 SVG）</label>
+                <label>自訂手繪背景圖網址（留空用內建 SVG）</label>
                 <input type="text" id="cfg-banner-url" placeholder="https://... 或由右側本機選圖自動壓縮填入" />
               </div>
               <div class="field">
-                <label>或從本機選擇背景圖（自動縮放 ≤1280px 壓縮）</label>
+                <label>本機選取背景圖（自動縮放 ≤1280px）</label>
                 <div style="display:flex; gap:6px; align-items:center;">
                   <input type="file" accept="image/*" onchange="handleBgFileUpload(this)" style="font-size:12px; padding:5px;" />
                   <button class="btn btn-sm" onclick="clearCustomBg()">清除背景圖</button>
@@ -1015,15 +1029,13 @@
                 <input type="datetime-local" id="ed-deadline" />
               </div>
               <div class="field">
-                <label>成團目標金額（0 或留空＝不設限）</label>
+                <label>成團目標金額（0＝不設限）</label>
                 <input type="number" id="ed-target" min="0" value="0" placeholder="0 ＝ 不設限" />
               </div>
               <div class="field">
                 <label>變更後台管理密碼（不改請留空）</label>
-                <div style="display:flex; gap:6px; align-items:center;">
-                  <input type="password" id="ed-new-password" placeholder="輸入新密碼" style="flex:1;" />
-                  <button class="btn btn-sm" type="button" onclick="resetAdminPasswordAction()" title="清除本機自訂密碼並恢復初始驗證"><span data-icon="refresh"></span> 一鍵重設</button>
-                </div>
+                <input type="password" id="ed-new-password" placeholder="輸入新密碼" style="width:100%;" />
+                <button class="btn btn-sm" type="button" style="align-self:flex-start; white-space:nowrap; flex-shrink:0; margin-top:4px;" onclick="resetAdminPasswordAction()" title="清除本機自訂密碼並恢復初始驗證"><span data-icon="refresh"></span> 一鍵重設本機密碼</button>
               </div>
             </div>
 
@@ -1056,7 +1068,7 @@
                 <input type="number" id="ed-total-shipping" min="0" value="120" />
               </div>
               <div class="field">
-                <label>滿額免運門檻（0 ＝ 不免運；全團免運請將總運費設 0）</label>
+                <label>滿額免運門檻（0＝不免運）</label>
                 <input type="number" id="ed-free-shipping" min="0" value="0" placeholder="0 ＝ 不免運" />
               </div>
               <div class="field">
@@ -1089,7 +1101,7 @@
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
               <span style="font-weight:700; font-size:14.5px;"><span data-icon="box"></span> 商品品項管理（支援官網連結＋本機選圖自動壓縮 ≤480px）</span>
               <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                <select id="catalog-select" style="font-size:12.5px; padding:4px 8px; max-width:220px;">
+                <select id="catalog-select" style="font-size:12.5px; padding:4px 8px; max-width:220px; width:auto;">
                   <option value="">（選擇曾儲存的常用商品帶入）</option>
                 </select>
                 <button class="btn btn-sm" onclick="insertSelectedCatalogItem()">帶入常用商品</button>
@@ -1239,8 +1251,8 @@
 
   <script>
     /* ==================== 版本資訊常數 ==================== */
-    const APP_VERSION = 'v1.2.5';
-    const APP_BUILD_DATE = '2026-12-15 17:45';
+    const APP_VERSION = 'v1.2.6';
+    const APP_BUILD_DATE = '2026-12-15 17:32';
 
     /* ==================== 扁平化 SVG 圖示庫（嚴禁 Emoji） ==================== */
 
