@@ -1251,8 +1251,8 @@
 
   <script>
     /* ==================== 版本資訊常數 ==================== */
-    const APP_VERSION = 'v1.2.6';
-    const APP_BUILD_DATE = '2026-12-15 17:32';
+    const APP_VERSION = 'v1.2.7';
+    const APP_BUILD_DATE = '2026-12-15 17:51';
 
     /* ==================== 扁平化 SVG 圖示庫（嚴禁 Emoji） ==================== */
 
@@ -1299,6 +1299,8 @@
     function icon(name) { return ICONS[name] || ''; }
 
     /* ==================== 全域狀態與預設範例資料 ==================== */
+    const DEFAULT_GAS_URL = ''; // 若希望所有裝置自動連線，可在此填入部署完成的 Google Apps Script /exec 網址
+
     const STORAGE_KEYS = {
       GAS_URL: 'mgb_gas_url_v1',
       DEMO_DB: 'mgb_demo_db_v1',
@@ -1307,6 +1309,18 @@
       ADMIN_PWD: 'mgb_admin_pwd_v1',
       ITEM_CATALOG: 'mgb_item_catalog_v1'
     };
+
+    function resolveInitialGasUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const paramGas = (params.get('gas') || '').trim();
+      if (paramGas) {
+        localStorage.setItem(STORAGE_KEYS.GAS_URL, paramGas);
+        return paramGas;
+      }
+      const savedGas = (localStorage.getItem(STORAGE_KEYS.GAS_URL) || '').trim();
+      if (savedGas) return savedGas;
+      return (DEFAULT_GAS_URL || '').trim();
+    }
 
     const DEFAULT_BRAND = {
       platformTitle: '日日好物・親友團購小舖',
@@ -1464,7 +1478,7 @@
     }
 
     const state = {
-      gasUrl: localStorage.getItem(STORAGE_KEYS.GAS_URL) || '',
+      gasUrl: resolveInitialGasUrl(),
       db: { activeGroupId: '', groups: [], orders: [], messages: [], polls: [] },
       activeGroupId: '',
       adminUnlocked: false,
@@ -3186,8 +3200,8 @@
     }
 
     async function disconnectCloud() {
-      state.gasUrl = '';
       localStorage.removeItem(STORAGE_KEYS.GAS_URL);
+      state.gasUrl = (DEFAULT_GAS_URL || '').trim();
       document.getElementById('gas-url-input').value = '';
       closeModal('cloud-modal');
       await refreshData(false);
