@@ -1227,8 +1227,8 @@
 
   <script>
     /* ==================== 版本資訊常數 ==================== */
-    const APP_VERSION = 'v1.2.1';
-    const APP_BUILD_DATE = '2026-12-15 15:28';
+    const APP_VERSION = 'v1.2.2';
+    const APP_BUILD_DATE = '2026-12-15 16:28';
 
     /* ==================== 扁平化 SVG 圖示庫（嚴禁 Emoji） ==================== */
 
@@ -1837,11 +1837,19 @@
       const group = getActiveGroup();
       if (!group) {
         document.getElementById('active-group-title').textContent = '目前沒有進行中的團購';
+        document.getElementById('active-group-deadline').innerHTML = '';
         document.getElementById('active-group-desc').textContent = '請點擊右上角「開團者管理後台」建立第一檔團購，或點擊頂部「還原預設範例」體驗完整功能。';
+        document.getElementById('active-group-rules-tags').innerHTML = '';
+        document.getElementById('progress-label').textContent = '目前全團累計：$0（共 0 人跟單）';
+        document.getElementById('progress-target-label').textContent = '目標：$0 (0%)';
+        document.getElementById('progress-bar-fill').style.width = '0%';
+        document.getElementById('progress-hint').textContent = '';
+        document.getElementById('orders-count').textContent = '0';
         document.getElementById('member-items-grid').innerHTML = '';
-        document.getElementById('member-orders-tbody').innerHTML = '';
+        document.getElementById('member-orders-tbody').innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center; padding:18px;">目前無進行中的團購</td></tr>';
         document.getElementById('polls-list').innerHTML = '<p class="muted">尚無投票</p>';
         document.getElementById('messages-list').innerHTML = '<p class="muted">尚無留言</p>';
+        renderLiveCalculation();
         return;
       }
 
@@ -1932,7 +1940,14 @@
 
     function renderLiveCalculation() {
       const group = getActiveGroup();
-      if (!group) return;
+      if (!group) {
+        document.getElementById('live-calc-items').innerHTML = '<span class="muted">尚未選擇任何商品數量</span>';
+        document.getElementById('calc-subtotal').textContent = '$0';
+        document.getElementById('calc-discount').textContent = '-$0';
+        document.getElementById('calc-shipping').textContent = '+$0';
+        document.getElementById('calc-final').textContent = '$0';
+        return;
+      }
       const items = group.items || [];
       const mySelections = items
         .map(it => ({ itemId: it.id, name: it.name, price: Number(it.price || 0), qty: Number(state.draftQuantities[it.id] || 0) }))
