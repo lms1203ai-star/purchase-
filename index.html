@@ -914,12 +914,15 @@
       <!-- ==================== 視圖 2：開團者管理後台 ==================== -->
       <section id="view-admin" class="hidden">
         <!-- 密碼解鎖閘門 -->
-        <div class="card" id="admin-lock-box" style="max-width:440px; margin:20px auto; text-align:center;">
+        <div class="card" id="admin-lock-box" style="max-width:460px; margin:20px auto; text-align:center;">
           <h3 style="margin-top:0;"><span data-icon="lock"></span> 開團者管理後台驗證</h3>
           <p class="muted">請輸入管理密碼以解鎖開團設定、商品圖片壓縮上傳、對帳核銷與資料匯出工具。</p>
           <div style="display:flex; gap:8px; margin-top:12px;">
             <input type="password" id="admin-password-input" placeholder="輸入管理密碼" style="flex:1;" onkeydown="if(event.key==='Enter') unlockAdmin()" />
             <button class="btn btn-primary" id="btn-unlock-admin" onclick="unlockAdmin()">解鎖後台</button>
+          </div>
+          <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--border-soft); display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm" type="button" onclick="resetAdminPasswordAction()"><span data-icon="refresh"></span> 忘記密碼：一鍵重設本機密碼</button>
           </div>
         </div>
 
@@ -1017,7 +1020,10 @@
               </div>
               <div class="field">
                 <label>變更後台管理密碼（不改請留空）</label>
-                <input type="password" id="ed-new-password" placeholder="輸入新密碼" />
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <input type="password" id="ed-new-password" placeholder="輸入新密碼" style="flex:1;" />
+                  <button class="btn btn-sm" type="button" onclick="resetAdminPasswordAction()" title="清除本機自訂密碼並恢復初始驗證"><span data-icon="refresh"></span> 一鍵重設</button>
+                </div>
               </div>
             </div>
 
@@ -1233,8 +1239,8 @@
 
   <script>
     /* ==================== 版本資訊常數 ==================== */
-    const APP_VERSION = 'v1.2.4';
-    const APP_BUILD_DATE = '2026-12-15 17:35';
+    const APP_VERSION = 'v1.2.5';
+    const APP_BUILD_DATE = '2026-12-15 17:45';
 
     /* ==================== 扁平化 SVG 圖示庫（嚴禁 Emoji） ==================== */
 
@@ -2421,6 +2427,34 @@
       if (!isMember && state.adminUnlocked) {
         renderAdminView();
       }
+    }
+
+    function resetAdminPasswordAction() {
+      if (isCloudMode()) {
+        if (state.adminUnlocked) {
+          localStorage.removeItem(STORAGE_KEYS.ADMIN_PWD);
+          const pwdInput = document.getElementById('ed-new-password');
+          if (pwdInput) {
+            pwdInput.focus();
+          }
+          showToast('已清除本機密碼快取；請於「變更後台管理密碼」輸入新密碼並按「儲存團購設定」以同步雲端');
+        } else {
+          localStorage.removeItem(STORAGE_KEYS.ADMIN_PWD);
+          alert('目前為雲端試算表連線模式：\n1. 已為您清除瀏覽器本機的舊密碼快取。\n2. 雲端後端密碼由 Google Apps Script 的「指令碼屬性 (ADMIN_PASSWORD_HASH)」保護；若忘記雲端密碼，請至 Apps Script 專案設定刪除 ADMIN_PASSWORD_HASH 後即可使用初始密碼重新解鎖並設定新密碼。');
+        }
+        return;
+      }
+
+      if (!confirm('確定要一鍵重設本機後台管理密碼嗎？\n（重設後將清除自訂密碼並恢復為初始預設驗證狀態，不會影響已建立的團購與商品資料）')) {
+        return;
+      }
+      localStorage.removeItem(STORAGE_KEYS.ADMIN_PWD);
+      state.adminPassword = '';
+      const lockInput = document.getElementById('admin-password-input');
+      if (lockInput) lockInput.value = '';
+      const newPwdInput = document.getElementById('ed-new-password');
+      if (newPwdInput) newPwdInput.value = '';
+      showToast('已重設本機後台密碼，請使用初始密碼解鎖並可重新設定新密碼');
     }
 
     async function unlockAdmin() {
