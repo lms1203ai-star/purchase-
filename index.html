@@ -1,0 +1,3115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>日日好物・親友團購小舖</title>
+  <style>
+    :root {
+      --bg-paper: #FAF7F2;
+      --bg-card: #FFFFFF;
+      --bg-soft: #F3EFE8;
+      --text-main: #2F2C28;
+      --text-sub: #6B655E;
+      --border-soft: #E5DFD5;
+      --accent: #5B7A63;
+      --accent-soft: rgba(91, 122, 99, 0.12);
+      --accent-hover: #4A6551;
+      --warn: #B86B4B;
+      --warn-soft: rgba(184, 107, 75, 0.12);
+      --danger: #B34A4A;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 6px 24px rgba(47, 44, 40, 0.05);
+      --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-paper);
+      color: var(--text-main);
+      line-height: 1.65;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* 背景層：自訂圖片與內建日式手繪 SVG */
+    #bg-custom-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      opacity: 0.16;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    #bg-svg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* 預覽外框容器（支援桌機 / 平板 / 手機切換） */
+    #viewport-shell {
+      width: 100%;
+      margin: 0 auto;
+      transition: max-width 0.3s ease, box-shadow 0.3s ease;
+      min-height: 100vh;
+    }
+
+    body.preview-tablet #viewport-shell {
+      max-width: 768px;
+      background: rgba(250, 247, 242, 0.94);
+      box-shadow: 0 0 0 1px var(--border-soft), 0 20px 50px rgba(47, 44, 40, 0.14);
+      margin-top: 16px;
+      margin-bottom: 32px;
+      border-radius: 24px;
+      overflow: hidden;
+    }
+
+    body.preview-mobile #viewport-shell {
+      max-width: 390px;
+      background: rgba(250, 247, 242, 0.96);
+      box-shadow: 0 0 0 1px var(--border-soft), 0 20px 50px rgba(47, 44, 40, 0.16);
+      margin-top: 16px;
+      margin-bottom: 32px;
+      border-radius: 32px;
+      overflow: hidden;
+    }
+
+    /* 頂部控制與狀態橫幅 */
+    .top-utility-bar {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .status-pill.demo {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid rgba(184, 107, 75, 0.3);
+    }
+
+    .status-pill.cloud {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(91, 122, 99, 0.3);
+    }
+
+    .utility-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .device-switcher {
+      display: inline-flex;
+      background: var(--bg-soft);
+      padding: 2px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+    }
+
+    .device-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+
+    .device-btn.active {
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    /* 主容器 */
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 20px 16px 80px;
+    }
+
+    /* 品牌標頭與跑馬燈 */
+    .brand-header {
+      text-align: center;
+      padding: 22px 16px 16px;
+      position: relative;
+    }
+
+    .brand-badge {
+      display: inline-block;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: clamp(24px, 4vw, 32px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+    }
+
+    .brand-subtitle {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--text-sub);
+    }
+
+    /* 日式紙膠帶風格跑馬燈 */
+    .marquee-wrap {
+      margin: 14px auto 6px;
+      max-width: 820px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px dashed var(--accent);
+      border-radius: 999px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(47, 44, 40, 0.03);
+      overflow: hidden;
+    }
+
+    .marquee-tag {
+      flex-shrink: 0;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.06em;
+    }
+
+    .marquee-track {
+      flex: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      position: relative;
+    }
+
+    .marquee-content {
+      display: inline-block;
+      padding-left: 100%;
+      animation: marqueeScroll 22s linear infinite;
+      font-size: 13.5px;
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    .marquee-wrap:hover .marquee-content {
+      animation-play-state: paused;
+    }
+
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* 導覽切換與團購選擇列 */
+    .nav-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .group-selector-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    select, input[type="text"], input[type="number"], input[type="password"], input[type="url"], input[type="datetime-local"], textarea {
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text-main);
+      background: #FFFEFC;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .tab-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.18s ease;
+      text-decoration: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-soft);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-warn {
+      background: var(--warn);
+      color: #fff;
+      border-color: var(--warn);
+    }
+
+    .btn-danger {
+      background: #fff;
+      color: var(--danger);
+      border-color: rgba(179, 74, 74, 0.35);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(179, 74, 74, 0.08);
+    }
+
+    .btn-sm {
+      padding: 4px 10px;
+      font-size: 12.5px;
+    }
+
+    /* 卡片與區塊 */
+    .card {
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 三步驟導引 */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .step-item {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 12px;
+    }
+
+    /* 狀態標籤 */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge-open { background: var(--accent-soft); color: var(--accent); }
+    .badge-closed { background: rgba(179, 74, 74, 0.12); color: var(--danger); }
+    .badge-archived { background: var(--bg-soft); color: var(--text-sub); }
+    .badge-paid { background: #E3F1E8; color: #2F6B43; }
+    .badge-pending { background: #FDF0E1; color: #A85D1E; }
+    .badge-unpaid { background: #F2EFEA; color: #6B655E; }
+    .badge-changed { background: #FDE8E8; color: #B33A3A; border: 1px solid rgba(179, 58, 58, 0.3); }
+
+    /* 進度條 */
+    .progress-box {
+      background: var(--bg-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-top: 12px;
+    }
+
+    .progress-bar-bg {
+      height: 10px;
+      background: #E2DBD0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 6px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* 商品網格 */
+    .items-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .product-card {
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      background: #FFFEFC;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(47, 44, 40, 0.06);
+    }
+
+    .product-img-wrap {
+      width: 100%;
+      height: 165px;
+      background: var(--bg-soft);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+
+    .product-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .product-body {
+      padding: 12px 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--bg-card);
+    }
+
+    .qty-btn {
+      width: 30px;
+      height: 30px;
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+
+    .qty-btn:hover:not(:disabled) {
+      background: var(--bg-soft);
+    }
+
+    .qty-val {
+      min-width: 32px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    /* 雙欄佈局 */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* 表格與清單 */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--bg-soft);
+      font-weight: 700;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+
+    /* 響應式適配（含預覽模式） */
+    @media (max-width: 780px) {
+      .two-col, .steps-grid { grid-template-columns: 1fr; }
+    }
+
+    body.preview-tablet .two-col,
+    body.preview-mobile .two-col,
+    body.preview-mobile .steps-grid {
+      grid-template-columns: 1fr;
+    }
+
+    body.preview-mobile .items-grid {
+      grid-template-columns: 1fr;
+    }
+
+    /* 燈箱與提示 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(47, 44, 40, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      max-width: 540px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #2F2C28;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 120;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    .muted { color: var(--text-sub); font-size: 13px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- 自訂背景圖層 -->
+  <div id="bg-custom-layer"></div>
+
+  <!-- 內建輕量日式手繪 SVG 角落氛圍插畫 -->
+  <div id="bg-svg-layer" aria-hidden="true">
+    <svg width="100%" height="100%" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+      <!-- 左上暖水彩暈染與枝葉 -->
+      <circle cx="90" cy="70" r="140" fill="#EBD8C8" opacity="0.32" />
+      <path d="M24 140 C65 95, 115 72, 175 48" stroke="#6E655B" stroke-width="1.4" stroke-linecap="round" opacity="0.45"/>
+      <path d="M72 104 C62 82, 74 64, 92 68 C94 84, 84 98, 72 104 Z" fill="#C7D3C5" stroke="#6E655B" stroke-width="1.2" opacity="0.5"/>
+      <path d="M116 80 C112 58, 128 45, 142 54 C138 70, 126 78, 116 80 Z" fill="#C7D3C5" stroke="#6E655B" stroke-width="1.2" opacity="0.5"/>
+      <!-- 右上茶杯與虛線 -->
+      <circle cx="1360" cy="110" r="130" fill="#D5E0D4" opacity="0.32" />
+      <path d="M1260 65 Q1310 95 1375 75" stroke="#8C7F70" stroke-width="1.2" stroke-dasharray="4 6" opacity="0.45"/>
+      <!-- 左下手繪竹籃與馬克杯意象 -->
+      <g transform="translate(36, 720)" opacity="0.55">
+        <path d="M25 65 Q65 15 105 65" stroke="#6E655B" stroke-width="1.6" fill="none"/>
+        <path d="M15 65 L115 65 L102 115 Q65 124 28 115 Z" fill="#E9D9C3" stroke="#6E655B" stroke-width="1.5"/>
+        <path d="M22 82 L108 82 M25 98 L105 98" stroke="#6E655B" stroke-width="1" stroke-dasharray="5 4"/>
+        <rect x="135" y="78" width="38" height="36" rx="8" fill="#F5EFE6" stroke="#6E655B" stroke-width="1.5"/>
+        <path d="M173 86 C185 86, 185 106, 173 106" stroke="#6E655B" stroke-width="1.5" fill="none"/>
+      </g>
+      <!-- 右下麥穗與陶碗 -->
+      <g transform="translate(1250, 725)" opacity="0.52">
+        <ellipse cx="70" cy="95" rx="36" ry="12" fill="#EFE8DC" stroke="#6E655B" stroke-width="1.4"/>
+        <path d="M34 95 C38 122, 102 122, 106 95" fill="#E6DDD0" stroke="#6E655B" stroke-width="1.4"/>
+        <path d="M128 118 L142 35" stroke="#6E655B" stroke-width="1.3"/>
+        <ellipse cx="133" cy="68" rx="4" ry="9" transform="rotate(-25 133 68)" fill="#DFC9A6" stroke="#6E655B" stroke-width="1"/>
+        <ellipse cx="144" cy="56" rx="4" ry="9" transform="rotate(25 144 56)" fill="#DFC9A6" stroke="#6E655B" stroke-width="1"/>
+      </g>
+    </svg>
+  </div>
+
+  <div id="viewport-shell">
+    <!-- 頂部狀態與裝置切換列 -->
+    <div class="top-utility-bar">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span id="mode-badge" class="status-pill demo"><span data-icon="flask"></span> 本機展示測試模式</span>
+        <span id="app-version-badge" class="badge badge-unpaid" style="font-family:monospace;"></span>
+        <span id="last-sync-text" class="muted" style="font-size:12px;">尚未同步</span>
+        <button class="btn btn-sm" id="btn-refresh" onclick="refreshData(true)">↻ 重新整理</button>
+      </div>
+
+      <div class="utility-actions">
+        <!-- 本機模式快速操作 -->
+        <div id="demo-controls" style="display:inline-flex; gap:6px;">
+          <button class="btn btn-sm" onclick="clearDemoData()">清空為空白測試</button>
+          <button class="btn btn-sm" onclick="resetDemoData()">還原預設範例</button>
+        </div>
+
+        <!-- 手機 / 平板 / 桌機視角切換 -->
+        <div class="device-switcher" title="切換檢視尺寸預覽">
+          <button class="device-btn active" data-view="desktop" onclick="setViewportMode('desktop')"><span data-icon="desktop"></span> 桌機</button>
+          <button class="device-btn" data-view="tablet" onclick="setViewportMode('tablet')"><span data-icon="tablet"></span> 平板</button>
+          <button class="device-btn" data-view="mobile" onclick="setViewportMode('mobile')"><span data-icon="mobile"></span> 手機</button>
+        </div>
+
+        <button class="btn btn-sm" onclick="openCloudConfigModal()"><span data-icon="cloud"></span> 雲端連線設定</button>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- 平台主標題與跑馬燈 -->
+      <header class="brand-header">
+        <div class="brand-badge">HANDCRAFTED GROUP-BUY</div>
+        <h1 class="brand-title" id="platform-title-display">日日好物・親友團購小舖</h1>
+        <p class="brand-subtitle" id="platform-subtitle-display">溫潤選品・免登入自助跟單・透明分攤試算</p>
+
+        <div class="marquee-wrap" id="marquee-box">
+          <span class="marquee-tag">公告</span>
+          <div class="marquee-track">
+            <div class="marquee-content" id="marquee-text-display">
+              歡迎光臨！請先選擇上方團購場次，填寫數量與暱稱送出跟單；匯款後別忘了回來補填帳號末五碼喔～
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 團購切換與前/後台切換列 -->
+      <div class="nav-toolbar">
+        <div class="group-selector-wrap">
+          <label for="group-select" style="font-weight:700; font-size:13.5px;">目前團購：</label>
+          <select id="group-select" onchange="onSelectGroup(this.value)" style="min-width:220px; font-weight:600;"></select>
+          <span id="group-status-badge" class="badge badge-open">開放跟單中</span>
+          <button class="btn btn-sm" onclick="copyShareLink()" title="複製直達此團的網址"><span data-icon="link"></span> 分享此團網址</button>
+        </div>
+
+        <div class="tab-group">
+          <button class="btn btn-primary" id="tab-member-btn" onclick="switchMainTab('member')"><span data-icon="bag"></span> 團員跟單前台</button>
+          <button class="btn" id="tab-admin-btn" onclick="switchMainTab('admin')"><span data-icon="lock"></span> 開團者管理後台</button>
+        </div>
+      </div>
+
+      <!-- ==================== 視圖 1：團員自助前台 ==================== -->
+      <main id="view-member">
+        <!-- 三步驟引導 -->
+        <div class="steps-grid">
+          <div class="step-item">
+            <span class="step-num">1</span>
+            <div><strong>挑選好物</strong><br><span class="muted" style="font-size:12px;">點選商品數量，可點網址看官網</span></div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">2</span>
+            <div><strong>送出跟單</strong><br><span class="muted" style="font-size:12px;">輸入暱稱即可跟單，結單前可修改</span></div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">3</span>
+            <div><strong>回報末五碼</strong><br><span class="muted" style="font-size:12px;">匯款後於下方訂單區回報對帳</span></div>
+          </div>
+        </div>
+
+        <!-- 團購說明與成團進度卡片 -->
+        <section class="card" id="group-info-card">
+          <div class="card-title">
+            <span id="active-group-title">載入中...</span>
+            <span class="muted" id="active-group-deadline" style="font-size:13px;"></span>
+          </div>
+          <div id="active-group-desc" style="white-space:pre-line; font-size:14px; color:var(--text-main);"></div>
+          <div id="active-group-rules-tags" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;"></div>
+
+          <div class="progress-box">
+            <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600;">
+              <span id="progress-label">目前全團累計：$0</span>
+              <span id="progress-target-label">目標：$0</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" id="progress-bar-fill" style="width:0%;"></div>
+            </div>
+            <div id="progress-hint" class="muted" style="font-size:12.5px;"></div>
+          </div>
+        </section>
+
+        <!-- 商品列表 -->
+        <section class="card">
+          <div class="card-title">
+            <span><span data-icon="box"></span> 本團選品清單</span>
+            <span class="muted" style="font-size:12.5px;">點擊商品圖可放大檢視</span>
+          </div>
+          <div id="member-items-grid" class="items-grid"></div>
+        </section>
+
+        <!-- 跟單表單 + 即時試算預覽 -->
+        <section class="card" id="order-form-section">
+          <div class="card-title">
+            <span id="order-form-heading"><span data-icon="edit"></span> 填寫 / 修改我的跟單</span>
+            <button class="btn btn-sm hidden" id="btn-reset-order-form" onclick="resetMemberOrderForm()">＋ 切換為新增跟單</button>
+          </div>
+
+          <div id="closed-notice" class="hidden" style="background:var(--warn-soft); color:var(--warn); padding:12px; border-radius:var(--radius-md); font-weight:600; margin-bottom:12px;">
+            <span data-icon="lock"></span> 本團已結單並鎖定最終金額，無法再新增或修改品項；若尚未回報匯款末五碼，仍可於下方清單補填。
+          </div>
+
+          <div class="two-col">
+            <div>
+              <div class="form-grid" style="margin-bottom:12px;">
+                <div class="field">
+                  <label>跟單者姓名 / LINE 暱稱 *</label>
+                  <input type="text" id="order-member-name" placeholder="例如：小宇 / 怡君" oninput="renderLiveCalculation()" />
+                </div>
+                <div class="field">
+                  <label>聯絡方式 / 備註面交點（選填）</label>
+                  <input type="text" id="order-contact" placeholder="例如：B1 警衛室 / 週五面交" />
+                </div>
+              </div>
+
+              <div class="form-grid" style="margin-bottom:12px;">
+                <div class="field">
+                  <label>已先匯款可填帳號末五碼（選填）</label>
+                  <input type="text" id="order-last5" maxlength="10" placeholder="例如：12345" />
+                </div>
+                <div class="field">
+                  <label>給開團者的悄悄話 / 備註</label>
+                  <input type="text" id="order-note" placeholder="口味備註或拆單需求" />
+                </div>
+              </div>
+
+              <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
+                <button class="btn btn-primary" id="btn-submit-order" onclick="submitMemberOrder(false)"><span data-icon="check"></span> 送出我的跟單</button>
+                <button class="btn btn-danger hidden" id="btn-cancel-order" onclick="submitMemberOrder(true)"><span data-icon="trash"></span> 取消此筆跟單</button>
+              </div>
+              <p class="muted" style="font-size:12px; margin-top:8px;">
+                若需修改已送出的訂單，請直接點擊下方「跟單明細」該筆資料旁的「修改」按鈕，或輸入相同暱稱送出即可自動更新。
+              </p>
+            </div>
+
+            <!-- 即時試算卡片 -->
+            <div style="background:var(--bg-soft); border:1px solid var(--border-soft); border-radius:var(--radius-md); padding:14px 16px;">
+              <div style="font-weight:700; font-size:14.5px; margin-bottom:8px; display:flex; justify-content:space-between;">
+                <span><span data-icon="calc"></span> 個人即時分攤試算</span>
+                <span class="muted" style="font-size:12px;">隨全團動態重算</span>
+              </div>
+              <div id="live-calc-items" style="font-size:13px; border-bottom:1px dashed var(--border-soft); padding-bottom:8px; margin-bottom:8px;">
+                <span class="muted">尚未選擇任何商品數量</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:4px;">
+                <span>商品小計</span>
+                <strong id="calc-subtotal">$0</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:4px; color:var(--accent);">
+                <span>優惠折抵分攤</span>
+                <strong id="calc-discount">-$0</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:8px;">
+                <span>運費分攤</span>
+                <strong id="calc-shipping">+$0</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:16px; border-top:1px solid var(--border-soft); padding-top:8px;">
+                <strong>預估應付總額</strong>
+                <strong style="color:var(--accent); font-size:18px;" id="calc-final">$0</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 全團跟單明細與匯款回報 -->
+        <section class="card">
+          <div class="card-title">
+            <span><span data-icon="list"></span> 全團跟單與對帳進度（共 <span id="orders-count">0</span> 筆）</span>
+            <span class="muted" style="font-size:12.5px;">匯款後可點「回報末五碼」</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>跟單者</th>
+                  <th>訂購品項</th>
+                  <th>金額明細</th>
+                  <th>應付總額</th>
+                  <th>付款狀態</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="member-orders-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 互動區：口味投票 + 留言板 -->
+        <div class="two-col">
+          <section class="card">
+            <div class="card-title"><span><span data-icon="vote"></span> 許願 / 口味投票區</span></div>
+            <div id="polls-list"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-title"><span><span data-icon="chat"></span> 團購討論與提問留言</span></div>
+            <div id="messages-list" style="max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <input type="text" id="msg-author" placeholder="你的暱稱" />
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="msg-content" placeholder="想問什麼或許願下一團..." style="flex:1;" />
+                <button class="btn btn-primary" id="btn-send-msg" onclick="submitMessage(false)">送出</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- ==================== 視圖 2：開團者管理後台 ==================== -->
+      <section id="view-admin" class="hidden">
+        <!-- 密碼解鎖閘門 -->
+        <div class="card" id="admin-lock-box" style="max-width:440px; margin:20px auto; text-align:center;">
+          <h3 style="margin-top:0;"><span data-icon="lock"></span> 開團者管理後台驗證</h3>
+          <p class="muted">請輸入管理密碼以解鎖開團設定、商品圖片壓縮上傳、對帳核銷與資料匯出工具。</p>
+          <div style="display:flex; gap:8px; margin-top:12px;">
+            <input type="password" id="admin-password-input" placeholder="輸入管理密碼" style="flex:1;" onkeydown="if(event.key==='Enter') unlockAdmin()" />
+            <button class="btn btn-primary" id="btn-unlock-admin" onclick="unlockAdmin()">解鎖後台</button>
+          </div>
+        </div>
+
+        <!-- 解鎖後主控台 -->
+        <div id="admin-panel" class="hidden">
+          <!-- 1. 平台品牌、跑馬燈與日式手繪背景設定 -->
+          <div class="card">
+            <div class="card-title">
+              <span><span data-icon="palette"></span> 平台品牌名稱、跑馬燈公告與日式手繪背景設定</span>
+              <button class="btn btn-primary btn-sm" onclick="saveBrandAndVisualSettings()"><span data-icon="save"></span> 套用並儲存外觀與公告</button>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label>團購平台總名稱（可自由修改）</label>
+                <input type="text" id="cfg-platform-title" placeholder="例如：日日好物・親友團購小舖" />
+              </div>
+              <div class="field">
+                <label>平台副標語</label>
+                <input type="text" id="cfg-platform-subtitle" placeholder="例如：溫潤選品・免登入自助跟單" />
+              </div>
+              <div class="field">
+                <label>主色調（低飽和日式配色）</label>
+                <select id="cfg-accent-color">
+                  <option value="#5B7A63">溫潤抹茶綠 (#5B7A63)</option>
+                  <option value="#B86B4B">暖陶赭橘 (#B86B4B)</option>
+                  <option value="#4F6D7A">靜謐藍灰 (#4F6D7A)</option>
+                  <option value="#7D6B5D">焙茶可可 (#7D6B5D)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid" style="margin-top:12px;">
+              <div class="field" style="grid-column: span 2;">
+                <label>跑馬燈公告內容（顯示於平台名稱下方，留空則隱藏跑馬燈）</label>
+                <input type="text" id="cfg-marquee-text" placeholder="輸入跑馬燈公告內容，例如：本週五 18:00 準時結單！滿 2000 元享免運優惠～" />
+              </div>
+              <div class="field">
+                <label>背景圖透明度（0.05 ~ 0.45）</label>
+                <input type="number" id="cfg-banner-opacity" step="0.02" min="0.05" max="0.45" value="0.18" />
+              </div>
+            </div>
+
+            <div class="form-grid" style="margin-top:12px;">
+              <div class="field">
+                <label>自訂手繪背景圖（貼上網址，或留空使用內建日式 SVG）</label>
+                <input type="text" id="cfg-banner-url" placeholder="https://... 或由右側本機選圖自動壓縮填入" />
+              </div>
+              <div class="field">
+                <label>或從本機選擇背景圖（自動縮放 ≤1280px 壓縮）</label>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <input type="file" accept="image/*" onchange="handleBgFileUpload(this)" style="font-size:12px; padding:5px;" />
+                  <button class="btn btn-sm" onclick="clearCustomBg()">清除背景圖</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. 多團管理與快速操作 -->
+          <div class="card">
+            <div class="card-title">
+              <span><span data-icon="layers"></span> 團購場次與狀態管理</span>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" onclick="prepareNewGroup()">＋ 開啟全新團購</button>
+                <button class="btn btn-sm" onclick="duplicateCurrentGroup()"><span data-icon="copy"></span> 複製本團規則開新團</button>
+                <button class="btn btn-warn btn-sm" onclick="changeGroupStatus('closed')"><span data-icon="lock"></span> 一鍵結單並鎖定金額</button>
+                <button class="btn btn-sm" onclick="changeGroupStatus('open')"><span data-icon="unlock"></span> 重新開放跟單</button>
+                <button class="btn btn-sm" onclick="changeGroupStatus('archived')"><span data-icon="box"></span> 封存此團</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteCurrentGroup()"><span data-icon="trash"></span> 刪除此團</button>
+              </div>
+            </div>
+            <p class="muted" style="margin:0;">
+              「複製本團規則開新團」會完整保留運費、優惠與收款說明，並自動清空舊訂單與結單時間；「一鍵結單」會為所有跟單寫入 <code>lockedSnapshotJson</code> 鎖定最終應付金額。
+            </p>
+          </div>
+
+          <!-- 3. 團購規則與商品編輯表單 -->
+          <div class="card">
+            <div class="card-title">
+              <span id="editor-mode-title"><span data-icon="edit"></span> 編輯目前團購設定與商品</span>
+              <button class="btn btn-primary" id="btn-save-group" onclick="saveGroupEditor()"><span data-icon="save"></span> 儲存團購設定與商品</button>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label>團購活動標題 *</label>
+                <input type="text" id="ed-title" placeholder="例如：12月手工無糖黑豆漿＆堅果團" />
+              </div>
+              <div class="field">
+                <label>預計結單時間</label>
+                <input type="datetime-local" id="ed-deadline" />
+              </div>
+              <div class="field">
+                <label>成團目標金額（進度條用）</label>
+                <input type="number" id="ed-target" min="0" value="3000" />
+              </div>
+              <div class="field">
+                <label>變更後台管理密碼（不改請留空）</label>
+                <input type="password" id="ed-new-password" placeholder="輸入新密碼" />
+              </div>
+            </div>
+
+            <div class="field" style="margin-top:12px;">
+              <label>團購說明、匯款帳號與取貨方式</label>
+              <textarea id="ed-desc" rows="3" placeholder="填寫匯款銀行代碼/帳號、面交時間地點與注意事項"></textarea>
+            </div>
+
+            <hr style="border:none; border-top:1px solid var(--border-soft); margin:16px 0;" />
+            <div style="font-weight:700; font-size:14.5px; margin-bottom:10px;"><span data-icon="calc"></span> 優惠與運費分攤引擎設定</div>
+            <div class="form-grid">
+              <div class="field">
+                <label>計算順序</label>
+                <select id="ed-calc-order">
+                  <option value="discount_first">先扣優惠再算運費與免運門檻</option>
+                  <option value="independent">優惠與運費各自獨立依原小計計算</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>運費分攤方式</label>
+                <select id="ed-split-mode">
+                  <option value="by_amount">依購買金額比例分攤</option>
+                  <option value="by_qty">依購買總件數分攤</option>
+                  <option value="per_head">依有跟單人頭均分</option>
+                  <option value="fixed">每人固定運費</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>總運費（或每人固定運費）</label>
+                <input type="number" id="ed-total-shipping" min="0" value="120" />
+              </div>
+              <div class="field">
+                <label>滿額免運門檻（0 代表不免運）</label>
+                <input type="number" id="ed-free-shipping" min="0" value="2000" />
+              </div>
+              <div class="field">
+                <label>全團優惠類型</label>
+                <select id="ed-discount-type">
+                  <option value="none">無全團優惠</option>
+                  <option value="threshold_off">滿額折現（依金額比例分攤）</option>
+                  <option value="percent_off">全團打折（輸入折扣 % 數，如 10 代表 9 折）</option>
+                  <option value="fixed_group_off">固定總折抵金額</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>優惠門檻金額（滿額折現用）</label>
+                <input type="number" id="ed-discount-threshold" min="0" value="1500" />
+              </div>
+              <div class="field">
+                <label>優惠數值（折抵金額 或 折扣 %）</label>
+                <input type="number" id="ed-discount-value" min="0" value="100" />
+              </div>
+              <div class="field">
+                <label>金額取整方式</label>
+                <select id="ed-round-mode">
+                  <option value="integer">預設整數（四捨五入）</option>
+                  <option value="decimal">保留小數點（預設 1 位）</option>
+                </select>
+              </div>
+            </div>
+
+            <hr style="border:none; border-top:1px solid var(--border-soft); margin:16px 0;" />
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <span style="font-weight:700; font-size:14.5px;"><span data-icon="box"></span> 商品品項管理（支援官網連結＋本機選圖自動壓縮 ≤480px）</span>
+              <button class="btn btn-primary btn-sm" onclick="addEditorItemRow()">＋ 新增商品</button>
+            </div>
+            <div id="editor-items-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+
+          <!-- 4. 對帳中心與三大匯出工具 -->
+          <div class="card">
+            <div class="card-title">
+              <span><span data-icon="wallet"></span> 對帳管理中心與三大匯出工具</span>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-sm" onclick="copyLineReconciliation()"><span data-icon="copy"></span> 複製 LINE 群組對帳清單</button>
+                <button class="btn btn-sm" onclick="exportGroupCsv()"><span data-icon="table"></span> 下載單團 CSV（防亂碼）</button>
+                <button class="btn btn-sm" onclick="exportFullJson()"><span data-icon="save"></span> 匯出 JSON 完整備份</button>
+                <label class="btn btn-sm" style="margin:0; cursor:pointer;">
+                  <span data-icon="upload"></span> 匯入 JSON 還原
+                  <input type="file" accept=".json" onchange="importFullJson(this)" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <!-- 狀態篩選列 -->
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+              <button class="btn btn-sm btn-primary" data-filter="all" onclick="setAdminOrderFilter('all')">全部訂單</button>
+              <button class="btn btn-sm" data-filter="unpaid" onclick="setAdminOrderFilter('unpaid')">未付款</button>
+              <button class="btn btn-sm" data-filter="pending_check" onclick="setAdminOrderFilter('pending_check')">待核對</button>
+              <button class="btn btn-sm" data-filter="paid" onclick="setAdminOrderFilter('paid')">已收款</button>
+              <button class="btn btn-sm" data-filter="changed" onclick="setAdminOrderFilter('changed')"><span data-icon="alert"></span> 金額有異動</button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>跟單者 / 聯絡</th>
+                    <th>品項與備註</th>
+                    <th>試算明細</th>
+                    <th>應付總額</th>
+                    <th>末五碼 / 狀態</th>
+                    <th>對帳操作</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-orders-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 5. 後台建立投票與官方回覆 -->
+          <div class="two-col">
+            <div class="card">
+              <div class="card-title"><span><span data-icon="vote"></span> 發起團購投票</span></div>
+              <div class="field" style="margin-bottom:8px;">
+                <label>投票題目</label>
+                <input type="text" id="poll-new-question" placeholder="例如：下一團想開哪一間甜點？" />
+              </div>
+              <div class="field" style="margin-bottom:10px;">
+                <label>投票選項（每行一個選項，至少 2 項）</label>
+                <textarea id="poll-new-options" rows="3" placeholder="抹茶生乳捲&#10;無糖厚黑豆漿&#10;低GI手工堅果塔"></textarea>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="createNewPoll()">建立投票</button>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span><span data-icon="megaphone"></span> 以開團者身分發布公告留言</span></div>
+              <div class="field" style="margin-bottom:10px;">
+                <label>回覆內容（會標示「開團者回覆」徽章）</label>
+                <textarea id="admin-msg-content" rows="3" placeholder="回覆團員問題或通知到貨時間..."></textarea>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="submitMessage(true)">發布官方回覆</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <footer style="margin-top:36px; padding-top:14px; border-top:1px dashed var(--border-soft); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--text-sub);">
+        <span>多團購互動平台・溫潤日式手繪版</span>
+        <span id="footer-version-info" style="font-family:monospace;"></span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 雲端連線設定 Modal -->
+  <div class="modal-backdrop" id="cloud-modal">
+    <div class="modal-box">
+      <div class="card-title">
+        <span><span data-icon="cloud"></span> Google Apps Script 雲端資料庫連線</span>
+        <button class="btn btn-sm" onclick="closeModal('cloud-modal')">✕</button>
+      </div>
+      <p class="muted">
+        貼上部署完成的 Google Apps Script Web App 網址（結尾為 <code>/exec</code>）。留空並儲存則切換回「本機展示測試模式」，不會寫入正式試算表。
+      </p>
+      <div class="field" style="margin:12px 0;">
+        <label>GAS Web App URL（/exec）</label>
+        <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/xxxxx/exec" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+        <button class="btn" onclick="testGasPing()"><span data-icon="search"></span> 測試連線 (Ping)</button>
+        <button class="btn btn-danger" onclick="disconnectCloud()">斷開並切回本機模式</button>
+        <button class="btn btn-primary" onclick="saveGasUrl()">儲存並同步</button>
+      </div>
+      <footer style="margin-top:36px; padding-top:14px; border-top:1px dashed var(--border-soft); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--text-sub);">
+        <span>多團購互動平台・溫潤日式手繪版</span>
+        <span id="footer-version-info" style="font-family:monospace;"></span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 補報末五碼 Modal -->
+  <div class="modal-backdrop" id="report-modal">
+    <div class="modal-box" style="max-width:400px;">
+      <div class="card-title">
+        <span><span data-icon="card"></span> 回報匯款帳號末五碼</span>
+        <button class="btn btn-sm" onclick="closeModal('report-modal')">✕</button>
+      </div>
+      <p class="muted" id="report-modal-info"></p>
+      <div class="field" style="margin:12px 0;">
+        <label>匯款帳號末五碼 *</label>
+        <input type="text" id="report-last5-input" maxlength="10" placeholder="請輸入 5 碼數字" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" onclick="closeModal('report-modal')">取消</button>
+        <button class="btn btn-primary" id="btn-confirm-report" onclick="confirmPaymentReport()">送出回報</button>
+      </div>
+      <footer style="margin-top:36px; padding-top:14px; border-top:1px dashed var(--border-soft); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--text-sub);">
+        <span>多團購互動平台・溫潤日式手繪版</span>
+        <span id="footer-version-info" style="font-family:monospace;"></span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 圖片放大燈箱 Modal -->
+  <div class="modal-backdrop" id="img-modal" onclick="closeModal('img-modal')">
+    <div class="modal-box" style="max-width:560px; text-align:center;" onclick="event.stopPropagation()">
+      <img id="lightbox-img" src="" alt="商品大圖" style="max-width:100%; max-height:70vh; border-radius:12px;" />
+      <div id="lightbox-caption" style="margin-top:10px; font-weight:600;"></div>
+      <button class="btn btn-sm" style="margin-top:10px;" onclick="closeModal('img-modal')">關閉預覽</button>
+      <footer style="margin-top:36px; padding-top:14px; border-top:1px dashed var(--border-soft); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--text-sub);">
+        <span>多團購互動平台・溫潤日式手繪版</span>
+        <span id="footer-version-info" style="font-family:monospace;"></span>
+      </footer>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    /* ==================== 版本資訊常數 ==================== */
+    const APP_VERSION = 'v1.2.1';
+    const APP_BUILD_DATE = '2026-12-15 15:28';
+
+    /* ==================== 扁平化 SVG 圖示庫（嚴禁 Emoji） ==================== */
+
+    const ICONS = {
+      flask: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="M9 3h6M10 3v5.4a2 2 0 0 1-.5 1.3L4.6 15.3A2.5 2.5 0 0 0 6.5 19.5h11a2.5 2.5 0 0 0 1.9-4.2l-4.9-5.6a2 2 0 0 1-.5-1.3V3"/><path d="M7.5 14.5h9"/></svg>',
+      cloud: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>',
+      refresh: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/></svg>',
+      desktop: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+      tablet: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+      mobile: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+      link: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+      bag: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+      lock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+      unlock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>',
+      box: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
+      edit: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+      check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>',
+      trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
+      calc: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8.01" y2="10"/><line x1="12" y1="10" x2="12.01" y2="10"/><line x1="16" y1="10" x2="16.01" y2="10"/><line x1="8" y1="14" x2="8.01" y2="14"/><line x1="12" y1="14" x2="12.01" y2="14"/><line x1="16" y1="14" x2="16.01" y2="14"/><line x1="8" y1="18" x2="12" y2="18"/><line x1="16" y1="18" x2="16.01" y2="18"/></svg>',
+      list: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg>',
+      card: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',
+      vote: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="m9 12 2 2 4-4"/><path d="M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5V7Z"/><path d="M22 19H2"/></svg>',
+      chat: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+      palette: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>',
+      save: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+      layers: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+      copy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+      wallet: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>',
+      table: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>',
+      upload: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+      alert: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+      megaphone: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>',
+      search: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+      truck: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>',
+      tag: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>',
+      scale: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>',
+      clock: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+      pin: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+      info: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+      sparkles: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>',
+      image: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
+      x: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+    };
+    function icon(name) { return ICONS[name] || ''; }
+
+    /* ==================== 全域狀態與預設範例資料 ==================== */
+    const STORAGE_KEYS = {
+      GAS_URL: 'mgb_gas_url_v1',
+      DEMO_DB: 'mgb_demo_db_v1',
+      BRAND_CFG: 'mgb_brand_cfg_v1',
+      VIEWPORT: 'mgb_viewport_v1'
+    };
+
+    const DEFAULT_BRAND = {
+      platformTitle: '日日好物・親友團購小舖',
+      platformSubtitle: '溫潤選品・免登入自助跟單・透明分攤試算',
+      marqueeText: '歡迎光臨！請先確認上方團購場次，填寫數量與暱稱送出跟單；匯款後別忘了回來補填帳號末五碼喔～',
+      accentColor: '#5B7A63',
+      bannerUrl: '',
+      bannerOpacity: 0.18
+    };
+
+    function createInitialDemoDb() {
+      const now = new Date().toISOString();
+      const g1 = {
+        groupId: 'G_DEMO_202612',
+        title: '冬日暖心・無糖厚濃黑豆漿＆低GI堅果選品團',
+        status: 'open',
+        deadline: '2026-12-25T18:00',
+        createdAt: now,
+        updatedAt: now,
+        bannerUrl: '',
+        config: {
+          description: '・匯款資訊：玉山銀行 (808) 0123-456-789012\n・取貨方式：週五 17:30 板橋新埔站面交，或寄放管理室。\n全團滿 $1,500 現折 $100，滿 $2,000 再享免運！',
+          targetAmount: 2500,
+          calcOrder: 'discount_first',
+          shippingSplitMode: 'by_amount',
+          totalShipping: 120,
+          freeShippingThreshold: 2000,
+          discountType: 'threshold_off',
+          discountThreshold: 1500,
+          discountValue: 100,
+          roundMode: 'integer',
+          decimals: 1,
+          bannerOpacity: 0.18,
+          accentColor: '#5B7A63',
+          platformTitle: DEFAULT_BRAND.platformTitle,
+          platformSubtitle: DEFAULT_BRAND.platformSubtitle,
+          marqueeText: DEFAULT_BRAND.marqueeText
+        },
+        items: [
+          {
+            id: 'ITEM_1',
+            name: '無加糖厚濃黑豆漿（箱裝）',
+            spec: '350ml × 12 入 / 常溫保存',
+            price: 340,
+            officialUrl: 'https://www.google.com/search?q=無加糖厚濃黑豆漿',
+            imageUrl: makePlaceholderSvgDataUrl('厚濃黑豆漿', '#5B7A63')
+          },
+          {
+            id: 'ITEM_2',
+            name: '低溫烘焙綜合無調味堅果',
+            spec: '450g 夾鏈袋（核桃/腰果/杏仁/南瓜子）',
+            price: 390,
+            officialUrl: 'https://www.google.com/search?q=低溫烘焙無調味堅果',
+            imageUrl: makePlaceholderSvgDataUrl('低溫烘焙堅果', '#B86B4B')
+          },
+          {
+            id: 'ITEM_3',
+            name: '日式有機白味噌（減鹽款）',
+            spec: '500g 盒裝 / 煮湯烘焙皆宜',
+            price: 220,
+            officialUrl: 'https://www.google.com/search?q=日式有機白味噌',
+            imageUrl: makePlaceholderSvgDataUrl('日式有機白味噌', '#7D6B5D')
+          }
+        ]
+      };
+
+      const orders = [
+        {
+          orderId: 'ORD_DEMO_1',
+          groupId: 'G_DEMO_202612',
+          memberName: '怡君',
+          contact: '週五新埔站 2 號出口',
+          selections: [
+            { itemId: 'ITEM_1', name: '無加糖厚濃黑豆漿（箱裝）', price: 340, qty: 2 },
+            { itemId: 'ITEM_3', name: '日式有機白味噌（減鹽款）', price: 220, qty: 1 }
+          ],
+          subtotal: 900,
+          discountAmount: 53,
+          shippingFee: 63,
+          finalAmount: 910,
+          paymentLast5: '58291',
+          paymentStatus: 'paid',
+          amountChanged: false,
+          amountChangeNote: '',
+          lockedSnapshot: null,
+          note: '謝謝主購！',
+          createdAt: now,
+          updatedAt: now
+        },
+        {
+          orderId: 'ORD_DEMO_2',
+          groupId: 'G_DEMO_202612',
+          memberName: '明儒',
+          contact: '警衛室代收',
+          selections: [
+            { itemId: 'ITEM_2', name: '低溫烘焙綜合無調味堅果', price: 390, qty: 2 }
+          ],
+          subtotal: 780,
+          discountAmount: 47,
+          shippingFee: 57,
+          finalAmount: 790,
+          paymentLast5: '90412',
+          paymentStatus: 'pending_check',
+          amountChanged: true,
+          amountChangeNote: '金額有異動（原 $820 → 現 $790）',
+          lockedSnapshot: null,
+          note: '剛補加一包堅果',
+          createdAt: now,
+          updatedAt: now
+        }
+      ];
+
+      const messages = [
+        {
+          messageId: 'MSG_DEMO_1',
+          groupId: 'G_DEMO_202612',
+          authorName: '姿姿',
+          content: '請問黑豆漿常溫保存期限大概多久呢？',
+          isAdmin: false,
+          createdAt: now
+        },
+        {
+          messageId: 'MSG_DEMO_2',
+          groupId: 'G_DEMO_202612',
+          authorName: '開團小幫手',
+          content: '這批都是本週剛出廠的，常溫可放 9 個月喔！',
+          isAdmin: true,
+          createdAt: now
+        }
+      ];
+
+      const polls = [
+        {
+          pollId: 'POLL_DEMO_1',
+          groupId: 'G_DEMO_202612',
+          question: '下一團大家最想許願哪一款點心？',
+          options: ['75% 生巧克力布朗尼', '無糖黑芝麻醬', '手沖濾掛咖啡禮盒'],
+          votes: { '0': 4, '1': 2, '2': 3 },
+          createdAt: now
+        }
+      ];
+
+      return { activeGroupId: 'G_DEMO_202612', groups: [g1], orders, messages, polls };
+    }
+
+    function makePlaceholderSvgDataUrl(label, color) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320">
+        <rect width="480" height="320" fill="#F4EFE6"/>
+        <circle cx="240" cy="145" r="78" fill="${color}" opacity="0.16"/>
+        <rect x="165" y="95" width="150" height="100" rx="16" fill="#FFFFFF" stroke="${color}" stroke-width="2.5"/>
+        <text x="240" y="152" font-family="sans-serif" font-size="20" font-weight="bold" fill="#2F2C28" text-anchor="middle">${label}</text>
+        <text x="240" y="238" font-family="sans-serif" font-size="13" fill="#6B655E" text-anchor="middle">手繪好物選品・可於後台替換實拍圖</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    const state = {
+      gasUrl: localStorage.getItem(STORAGE_KEYS.GAS_URL) || '',
+      db: { activeGroupId: '', groups: [], orders: [], messages: [], polls: [] },
+      activeGroupId: '',
+      adminUnlocked: false,
+      adminPassword: '',
+      adminOrderFilter: 'all',
+      editingOrderId: '',
+      draftQuantities: {},
+      editorItems: [],
+      isCreatingNewGroup: false,
+      reportingOrderId: ''
+    };
+
+    /* ==================== 初始化與模式管理 ==================== */
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
+      const verLabel = `${APP_VERSION} (${APP_BUILD_DATE})`;
+      const vBadge = document.getElementById('app-version-badge');
+      if (vBadge) vBadge.textContent = APP_VERSION;
+      const fVer = document.getElementById('footer-version-info');
+      if (fVer) fVer.textContent = `版本 ${verLabel}`;
+
+      const savedViewport = localStorage.getItem(STORAGE_KEYS.VIEWPORT) || 'desktop';
+      setViewportMode(savedViewport, false);
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const paramGroup = urlParams.get('group') || '';
+      if (paramGroup) state.activeGroupId = paramGroup;
+
+      loadBrandFromLocal();
+      await refreshData(false);
+    });
+
+    function isCloudMode() {
+      return Boolean(state.gasUrl && state.gasUrl.trim());
+    }
+
+    function loadBrandFromLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.BRAND_CFG);
+        const cfg = raw ? { ...DEFAULT_BRAND, ...JSON.parse(raw) } : DEFAULT_BRAND;
+        applyBrandVisuals(cfg);
+      } catch (e) {
+        applyBrandVisuals(DEFAULT_BRAND);
+      }
+    }
+
+    function applyBrandVisuals(cfg) {
+      const title = cfg.platformTitle || DEFAULT_BRAND.platformTitle;
+      const sub = cfg.platformSubtitle !== undefined ? cfg.platformSubtitle : DEFAULT_BRAND.platformSubtitle;
+      const marquee = cfg.marqueeText !== undefined ? cfg.marqueeText : DEFAULT_BRAND.marqueeText;
+      const accent = cfg.accentColor || '#5B7A63';
+      const bannerUrl = cfg.bannerUrl || '';
+      const opacity = cfg.bannerOpacity !== undefined ? Number(cfg.bannerOpacity) : 0.18;
+
+      document.title = title;
+      document.getElementById('platform-title-display').textContent = title;
+      document.getElementById('platform-subtitle-display').textContent = sub;
+
+      const marqueeBox = document.getElementById('marquee-box');
+      if (marquee && marquee.trim()) {
+        marqueeBox.classList.remove('hidden');
+        document.getElementById('marquee-text-display').textContent = marquee;
+      } else {
+        marqueeBox.classList.add('hidden');
+      }
+
+      document.documentElement.style.setProperty('--accent', accent);
+      document.documentElement.style.setProperty('--accent-soft', hexToRgba(accent, 0.12));
+
+      const bgLayer = document.getElementById('bg-custom-layer');
+      bgLayer.style.opacity = String(opacity);
+      bgLayer.style.backgroundImage = bannerUrl ? `url("${bannerUrl}")` : 'none';
+
+      // 同步填入後台輸入框
+      document.getElementById('cfg-platform-title').value = title;
+      document.getElementById('cfg-platform-subtitle').value = sub;
+      document.getElementById('cfg-marquee-text').value = marquee;
+      document.getElementById('cfg-accent-color').value = accent;
+      document.getElementById('cfg-banner-url').value = bannerUrl;
+      document.getElementById('cfg-banner-opacity').value = opacity;
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex || '#5B7A63').replace('#', '');
+      if (clean.length !== 6) return `rgba(91, 122, 99, ${alpha})`;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function setViewportMode(mode, save = true) {
+      document.body.classList.remove('preview-tablet', 'preview-mobile');
+      if (mode === 'tablet') document.body.classList.add('preview-tablet');
+      if (mode === 'mobile') document.body.classList.add('preview-mobile');
+
+      document.querySelectorAll('.device-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === mode);
+      });
+      if (save) localStorage.setItem(STORAGE_KEYS.VIEWPORT, mode);
+    }
+
+    /* ==================== 資料拉取與同步 ==================== */
+    async function refreshData(showNotify = false) {
+      const btn = document.getElementById('btn-refresh');
+      btn.disabled = true;
+      btn.textContent = '同步中...';
+
+      try {
+        if (isCloudMode()) {
+          updateTopModeBadge(true);
+          const url = `${state.gasUrl}?action=getState&groupId=${encodeURIComponent(state.activeGroupId || '')}`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error || '讀取雲端資料失敗');
+
+          state.db = {
+            activeGroupId: data.activeGroupId || '',
+            groups: data.groups || [],
+            orders: data.orders || [],
+            messages: data.messages || [],
+            polls: data.polls || []
+          };
+          state.activeGroupId = state.db.activeGroupId;
+          document.getElementById('last-sync-text').textContent = '雲端更新：' + formatTime(data.syncedAt);
+        } else {
+          updateTopModeBadge(false);
+          let raw = localStorage.getItem(STORAGE_KEYS.DEMO_DB);
+          if (!raw) {
+            const initDb = createInitialDemoDb();
+            localStorage.setItem(STORAGE_KEYS.DEMO_DB, JSON.stringify(initDb));
+            raw = JSON.stringify(initDb);
+          }
+          const parsed = JSON.parse(raw);
+          state.db = parsed;
+          if (!state.activeGroupId || !parsed.groups.some(g => g.groupId === state.activeGroupId)) {
+            state.activeGroupId = parsed.groups.length > 0 ? parsed.groups[0].groupId : '';
+          }
+          recalculateLocalDemoOrders(state.activeGroupId, false);
+          document.getElementById('last-sync-text').textContent = '本機測試更新：' + formatTime(new Date().toISOString());
+        }
+
+        const activeGroup = getActiveGroup();
+        if (activeGroup && activeGroup.config) {
+          const mergedBrand = {
+            ...DEFAULT_BRAND,
+            ...(JSON.parse(localStorage.getItem(STORAGE_KEYS.BRAND_CFG) || '{}')),
+            platformTitle: activeGroup.config.platformTitle || document.getElementById('cfg-platform-title').value || DEFAULT_BRAND.platformTitle,
+            platformSubtitle: activeGroup.config.platformSubtitle !== undefined ? activeGroup.config.platformSubtitle : document.getElementById('cfg-platform-subtitle').value,
+            marqueeText: activeGroup.config.marqueeText !== undefined ? activeGroup.config.marqueeText : document.getElementById('cfg-marquee-text').value,
+            accentColor: activeGroup.config.accentColor || '#5B7A63',
+            bannerUrl: activeGroup.bannerUrl || activeGroup.config.bannerUrl || '',
+            bannerOpacity: activeGroup.config.bannerOpacity !== undefined ? activeGroup.config.bannerOpacity : 0.18
+          };
+          applyBrandVisuals(mergedBrand);
+        }
+
+        renderAll();
+        if (showNotify) showToast('已同步最新全團資料');
+      } catch (err) {
+        showToast('同步失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '↻ 重新整理';
+      }
+    }
+
+    function updateTopModeBadge(cloud) {
+      const badge = document.getElementById('mode-badge');
+      const demoCtrls = document.getElementById('demo-controls');
+      if (cloud) {
+        badge.className = 'status-pill cloud';
+        badge.innerHTML = `${icon('cloud')} 雲端試算表連線中`;
+        demoCtrls.classList.add('hidden');
+      } else {
+        badge.className = 'status-pill demo';
+        badge.innerHTML = `${icon('flask')} 本機展示測試模式（未寫入雲端）`;
+        demoCtrls.classList.remove('hidden');
+      }
+    }
+
+    function saveDemoDb() {
+      localStorage.setItem(STORAGE_KEYS.DEMO_DB, JSON.stringify(state.db));
+    }
+
+    function clearDemoData() {
+      if (!confirm('確定要清空目前本機測試資料，建立空白測試狀態嗎？')) return;
+      state.db = { activeGroupId: '', groups: [], orders: [], messages: [], polls: [] };
+      state.activeGroupId = '';
+      state.draftQuantities = {};
+      state.editingOrderId = '';
+      saveDemoDb();
+      renderAll();
+      showToast('已清空為空白測試狀態');
+    }
+
+    function resetDemoData() {
+      const initDb = createInitialDemoDb();
+      state.db = initDb;
+      state.activeGroupId = initDb.activeGroupId;
+      state.draftQuantities = {};
+      state.editingOrderId = '';
+      saveDemoDb();
+      refreshData(false);
+      showToast('已還原預設日式好物範例資料');
+    }
+
+    async function callGasPost(payload) {
+      const res = await fetch(state.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || '操作失敗');
+      return data;
+    }
+
+    /* ==================== 與 Code.gs 完全對齊的算錢引擎 ==================== */
+    function applyRound(val, mode, decimals) {
+      const num = Number(val || 0);
+      if (!isFinite(num) || isNaN(num)) return 0;
+      if (mode === 'decimal') {
+        const factor = Math.pow(10, Math.min(4, Math.max(1, decimals || 1)));
+        return Math.round(num * factor) / factor;
+      }
+      return Math.round(num);
+    }
+
+    function computeGroupAllocation(config, items, orderEntries) {
+      const itemMap = {};
+      (items || []).forEach(it => { itemMap[String(it.id)] = Number(it.price || 0); });
+
+      const roundMode = config.roundMode === 'decimal' ? 'decimal' : 'integer';
+      const decimals = Number(config.decimals || 1);
+      const orderOfCalc = config.calcOrder === 'independent' ? 'independent' : 'discount_first';
+      const splitMode = config.shippingSplitMode || 'by_amount';
+      const totalShipping = Math.max(0, Number(config.totalShipping || 0));
+      const freeShippingThreshold = Math.max(0, Number(config.freeShippingThreshold || 0));
+      const discountType = config.discountType || 'none';
+      const discountThreshold = Math.max(0, Number(config.discountThreshold || 0));
+      const discountValue = Math.max(0, Number(config.discountValue || 0));
+
+      const parsed = orderEntries.map(entry => {
+        let subtotal = 0;
+        let totalQty = 0;
+        (entry.selections || []).forEach(sel => {
+          const q = Math.max(0, Number(sel.qty || 0));
+          const p = sel.price !== undefined ? Number(sel.price) : Number(itemMap[String(sel.itemId)] || 0);
+          subtotal += q * p;
+          totalQty += q;
+        });
+        return { ...entry, subtotal, totalQty, hasActiveOrder: subtotal > 0 || totalQty > 0 };
+      });
+
+      const groupSubtotal = parsed.reduce((acc, p) => acc + p.subtotal, 0);
+      const groupQty = parsed.reduce((acc, p) => acc + p.totalQty, 0);
+      const activeCount = parsed.filter(p => p.hasActiveOrder).length;
+
+      let groupDiscount = 0;
+      if (groupSubtotal > 0) {
+        if (discountType === 'threshold_off' && groupSubtotal >= discountThreshold) {
+          groupDiscount = Math.min(groupSubtotal, discountValue);
+        } else if (discountType === 'percent_off') {
+          groupDiscount = Math.min(groupSubtotal, groupSubtotal * (Math.min(100, discountValue) / 100));
+        } else if (discountType === 'fixed_group_off') {
+          groupDiscount = Math.min(groupSubtotal, discountValue);
+        }
+      }
+
+      const afterDiscountGroupSubtotal = Math.max(0, groupSubtotal - groupDiscount);
+      const basisForFreeShipping = orderOfCalc === 'discount_first' ? afterDiscountGroupSubtotal : groupSubtotal;
+      const isFreeShipping = freeShippingThreshold > 0 && basisForFreeShipping >= freeShippingThreshold && activeCount > 0;
+      const effectiveShipping = isFreeShipping ? 0 : totalShipping;
+
+      const results = parsed.map(p => {
+        if (!p.hasActiveOrder) {
+          return { key: p.key, subtotal: 0, discountAmount: 0, shippingFee: 0, finalAmount: 0 };
+        }
+        const discShare = groupSubtotal > 0 ? (p.subtotal / groupSubtotal) * groupDiscount : 0;
+        const netItemSubtotal = Math.max(0, p.subtotal - discShare);
+
+        let shipShare = 0;
+        if (effectiveShipping > 0) {
+          if (splitMode === 'per_head') {
+            shipShare = activeCount > 0 ? effectiveShipping / activeCount : 0;
+          } else if (splitMode === 'by_qty') {
+            shipShare = groupQty > 0 ? (p.totalQty / groupQty) * effectiveShipping : 0;
+          } else if (splitMode === 'fixed') {
+            shipShare = effectiveShipping;
+          } else {
+            const weightBasis = orderOfCalc === 'discount_first' ? afterDiscountGroupSubtotal : groupSubtotal;
+            const myWeight = orderOfCalc === 'discount_first' ? netItemSubtotal : p.subtotal;
+            shipShare = weightBasis > 0 ? (myWeight / weightBasis) * effectiveShipping : 0;
+          }
+        }
+
+        const rawFinal = netItemSubtotal + shipShare;
+        return {
+          key: p.key,
+          subtotal: applyRound(p.subtotal, roundMode, decimals),
+          discountAmount: applyRound(discShare, roundMode, decimals),
+          shippingFee: applyRound(shipShare, roundMode, decimals),
+          finalAmount: applyRound(rawFinal, roundMode, decimals)
+        };
+      });
+
+      return { groupSubtotal, groupDiscount, effectiveShipping, isFreeShipping, results };
+    }
+
+    function recalculateLocalDemoOrders(groupId, lockSnapshot) {
+      const group = state.db.groups.find(g => g.groupId === groupId);
+      if (!group) return;
+      const groupOrders = state.db.orders.filter(o => o.groupId === groupId);
+      const entries = groupOrders.map(o => ({ key: o.orderId, selections: o.selections || [] }));
+      const calc = computeGroupAllocation(group.config || {}, group.items || [], entries);
+
+      groupOrders.forEach(o => {
+        if (o.lockedSnapshot && o.lockedSnapshot.locked && !lockSnapshot) return;
+        const found = calc.results.find(r => r.key === o.orderId);
+        if (!found) return;
+        o.subtotal = found.subtotal;
+        o.discountAmount = found.discountAmount;
+        o.shippingFee = found.shippingFee;
+        o.finalAmount = found.finalAmount;
+        if (lockSnapshot) {
+          o.lockedSnapshot = {
+            locked: true,
+            lockedAt: new Date().toISOString(),
+            subtotal: found.subtotal,
+            discountAmount: found.discountAmount,
+            shippingFee: found.shippingFee,
+            finalAmount: found.finalAmount
+          };
+        }
+      });
+      saveDemoDb();
+    }
+
+    /* ==================== 輔助查詢 ==================== */
+    function getActiveGroup() {
+      return state.db.groups.find(g => g.groupId === state.activeGroupId) || null;
+    }
+
+    function getActiveOrders() {
+      return state.db.orders.filter(o => o.groupId === state.activeGroupId);
+    }
+
+    function getActiveMessages() {
+      return state.db.messages.filter(m => m.groupId === state.activeGroupId);
+    }
+
+    function getActivePolls() {
+      return state.db.polls.filter(p => p.groupId === state.activeGroupId);
+    }
+
+    /* ==================== 畫面渲染 ==================== */
+    function renderAll() {
+      renderGroupSelector();
+      renderMemberView();
+      if (state.adminUnlocked) {
+        renderAdminView();
+      }
+    }
+
+    function renderGroupSelector() {
+      const sel = document.getElementById('group-select');
+      const groups = state.db.groups || [];
+      if (groups.length === 0) {
+        sel.innerHTML = '<option value="">（尚無團購活動，請至後台建立）</option>';
+        document.getElementById('group-status-badge').className = 'badge badge-archived';
+        document.getElementById('group-status-badge').textContent = '無進行中場次';
+        return;
+      }
+
+      sel.innerHTML = groups.map(g =>
+        `<option value="${escapeHtml(g.groupId)}" ${g.groupId === state.activeGroupId ? 'selected' : ''}>${escapeHtml(g.title)}</option>`
+      ).join('');
+
+      const active = getActiveGroup();
+      const badge = document.getElementById('group-status-badge');
+      if (!active) return;
+      if (active.status === 'open') {
+        badge.className = 'badge badge-open';
+        badge.textContent = '開放跟單中';
+      } else if (active.status === 'closed') {
+        badge.className = 'badge badge-closed';
+        badge.textContent = '已結單鎖定';
+      } else {
+        badge.className = 'badge badge-archived';
+        badge.textContent = '已封存';
+      }
+    }
+
+    function renderMemberView() {
+      const group = getActiveGroup();
+      if (!group) {
+        document.getElementById('active-group-title').textContent = '目前沒有進行中的團購';
+        document.getElementById('active-group-desc').textContent = '請點擊右上角「開團者管理後台」建立第一檔團購，或點擊頂部「還原預設範例」體驗完整功能。';
+        document.getElementById('member-items-grid').innerHTML = '';
+        document.getElementById('member-orders-tbody').innerHTML = '';
+        document.getElementById('polls-list').innerHTML = '<p class="muted">尚無投票</p>';
+        document.getElementById('messages-list').innerHTML = '<p class="muted">尚無留言</p>';
+        return;
+      }
+
+      const cfg = group.config || {};
+      const orders = getActiveOrders();
+      const activeOrders = orders.filter(o => Number(o.subtotal || 0) > 0);
+      const totalGroupSubtotal = activeOrders.reduce((s, o) => s + Number(o.subtotal || 0), 0);
+
+      document.getElementById('active-group-title').textContent = group.title;
+      document.getElementById('active-group-deadline').innerHTML = group.deadline ? `${icon('clock')} 預計結單：${escapeHtml(group.deadline.replace('T', ' '))}` : '';
+      document.getElementById('active-group-desc').textContent = cfg.description || '';
+
+      // 規則標籤
+      const tags = [];
+      const splitLabel = { by_amount: '運費依金額分攤', by_qty: '運費依件數分攤', per_head: '運費依人頭均分', fixed: '每人固定運費' }[cfg.shippingSplitMode || 'by_amount'];
+      tags.push(`${icon("truck")} ${splitLabel} ($${cfg.totalShipping || 0})`);
+      if (Number(cfg.freeShippingThreshold) > 0) tags.push(`${icon("tag")} 滿 $${cfg.freeShippingThreshold} 免運`);
+      if (cfg.discountType === 'threshold_off') tags.push(`${icon("tag")} 滿 $${cfg.discountThreshold} 折 $${cfg.discountValue}`);
+      if (cfg.discountType === 'percent_off') tags.push(`${icon("tag")} 全團折 ${cfg.discountValue}%`);
+      if (cfg.discountType === 'fixed_group_off') tags.push(`${icon("tag")} 全團現折 $${cfg.discountValue}`);
+      tags.push(cfg.calcOrder === 'independent' ? `${icon('scale')} 優惠與運費獨立算` : `${icon('scale')} 先扣優惠再算運費`);
+      document.getElementById('active-group-rules-tags').innerHTML = tags.map(t => `<span class="badge badge-unpaid">${t}</span>`).join('');
+
+      // 進度條
+      const target = Math.max(0, Number(cfg.targetAmount || 0));
+      const pct = target > 0 ? Math.min(100, Math.round((totalGroupSubtotal / target) * 100)) : 100;
+      document.getElementById('progress-label').textContent = `目前全團累計：$${totalGroupSubtotal}（共 ${activeOrders.length} 人跟單）`;
+      document.getElementById('progress-target-label').textContent = target > 0 ? `目標：$${target} (${pct}%)` : '無最低成團門檻';
+      document.getElementById('progress-bar-fill').style.width = `${pct}%`;
+
+      const freeThresh = Number(cfg.freeShippingThreshold || 0);
+      if (freeThresh > 0) {
+        const diff = freeThresh - totalGroupSubtotal;
+        document.getElementById('progress-hint').textContent = diff <= 0
+          ? '全團已達成免運門檻！'
+          : `距離全團免運門檻還差 $${diff}，揪朋友一起湊單更划算！`;
+      } else {
+        document.getElementById('progress-hint').textContent = '';
+      }
+
+      // 結單提示
+      const isClosed = group.status === 'closed';
+      document.getElementById('closed-notice').classList.toggle('hidden', !isClosed);
+      document.getElementById('btn-submit-order').disabled = isClosed;
+
+      // 商品卡片
+      const items = group.items || [];
+      document.getElementById('member-items-grid').innerHTML = items.map(it => {
+        const q = Number(state.draftQuantities[it.id] || 0);
+        const imgSrc = it.imageUrl || makePlaceholderSvgDataUrl(it.name, cfg.accentColor || '#5B7A63');
+        return `
+          <div class="product-card">
+            <div class="product-img-wrap" onclick="openLightbox('${escapeAttr(imgSrc)}', '${escapeAttr(it.name)}')">
+              <img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(it.name)}" />
+            </div>
+            <div class="product-body">
+              <div>
+                <div style="font-weight:700; font-size:15px;">${escapeHtml(it.name)}</div>
+                <div class="muted" style="font-size:12.5px; margin-top:2px;">${escapeHtml(it.spec || '')}</div>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px;">
+                <div>
+                  <span style="font-size:16px; font-weight:700; color:var(--accent);">$${Number(it.price || 0)}</span>
+                  ${it.officialUrl ? `<a href="${escapeAttr(it.officialUrl)}" target="_blank" rel="noopener" class="btn btn-sm" style="margin-left:6px; padding:2px 8px; font-size:11.5px;">${icon("link")} 官網介紹</a>` : ''}
+                </div>
+                <div class="qty-stepper">
+                  <button class="qty-btn" ${isClosed ? 'disabled' : ''} onclick="changeDraftQty('${escapeAttr(it.id)}', -1)">−</button>
+                  <span class="qty-val">${q}</span>
+                  <button class="qty-btn" ${isClosed ? 'disabled' : ''} onclick="changeDraftQty('${escapeAttr(it.id)}', 1)">＋</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderLiveCalculation();
+      renderMemberOrdersTable(orders, isClosed);
+      renderPolls();
+      renderMessages();
+    }
+
+    function changeDraftQty(itemId, delta) {
+      const cur = Number(state.draftQuantities[itemId] || 0);
+      state.draftQuantities[itemId] = Math.max(0, cur + delta);
+      renderMemberView();
+    }
+
+    function renderLiveCalculation() {
+      const group = getActiveGroup();
+      if (!group) return;
+      const items = group.items || [];
+      const mySelections = items
+        .map(it => ({ itemId: it.id, name: it.name, price: Number(it.price || 0), qty: Number(state.draftQuantities[it.id] || 0) }))
+        .filter(s => s.qty > 0);
+
+      const liveItemsEl = document.getElementById('live-calc-items');
+      if (mySelections.length === 0) {
+        liveItemsEl.innerHTML = '<span class="muted">尚未選擇任何商品數量</span>';
+      } else {
+        liveItemsEl.innerHTML = mySelections.map(s =>
+          `<div style="display:flex; justify-content:space-between;"><span>${escapeHtml(s.name)} × ${s.qty}</span><span>$${s.price * s.qty}</span></div>`
+        ).join('');
+      }
+
+      // 模擬將自己加入全團計算分攤
+      const existingOrders = getActiveOrders();
+      const memberName = document.getElementById('order-member-name').value.trim();
+      const simulatedEntries = [];
+      let replaced = false;
+
+      existingOrders.forEach(o => {
+        if ((state.editingOrderId && o.orderId === state.editingOrderId) || (!state.editingOrderId && memberName && o.memberName.trim() === memberName)) {
+          simulatedEntries.push({ key: '__SELF__', selections: mySelections });
+          replaced = true;
+        } else {
+          simulatedEntries.push({ key: o.orderId, selections: o.selections || [] });
+        }
+      });
+      if (!replaced) {
+        simulatedEntries.push({ key: '__SELF__', selections: mySelections });
+      }
+
+      const sim = computeGroupAllocation(group.config || {}, items, simulatedEntries);
+      const selfRes = sim.results.find(r => r.key === '__SELF__') || { subtotal: 0, discountAmount: 0, shippingFee: 0, finalAmount: 0 };
+
+      document.getElementById('calc-subtotal').textContent = `$${selfRes.subtotal}`;
+      document.getElementById('calc-discount').textContent = `-$${selfRes.discountAmount}`;
+      document.getElementById('calc-shipping').textContent = `+$${selfRes.shippingFee}`;
+      document.getElementById('calc-final').textContent = `$${selfRes.finalAmount}`;
+    }
+
+    function renderMemberOrdersTable(orders, isClosed) {
+      document.getElementById('orders-count').textContent = orders.length;
+      const tbody = document.getElementById('member-orders-tbody');
+      if (orders.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center; padding:18px;">目前還沒有人跟單，快來搶頭香！</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = orders.map(o => {
+        const isCancelled = Number(o.subtotal || 0) <= 0 && (!o.selections || o.selections.length === 0);
+        const itemsText = isCancelled
+          ? '<span class="muted">（已取消跟單）</span>'
+          : (o.selections || []).map(s => `${escapeHtml(s.name)} × ${s.qty}`).join('<br>');
+
+        const statusBadge = {
+          paid: '<span class="badge badge-paid">已收款</span>',
+          pending_check: '<span class="badge badge-pending">待核對</span>',
+          unpaid: '<span class="badge badge-unpaid">未付款</span>'
+        }[o.paymentStatus || 'unpaid'];
+
+        return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(o.memberName)}</strong>
+              ${o.contact ? `<div class="muted" style="font-size:12px;">${escapeHtml(o.contact)}</div>` : ''}
+              ${o.note ? `<div class="muted" style="font-size:12px;">備註：${escapeHtml(o.note)}</div>` : ''}
+            </td>
+            <td>${itemsText}</td>
+            <td style="font-size:12.5px; color:var(--text-sub);">
+              小計 $${o.subtotal}<br>
+              折抵 -$${o.discountAmount}<br>
+              運費 +$${o.shippingFee}
+            </td>
+            <td>
+              <strong style="font-size:15px; color:var(--accent);">$${o.finalAmount}</strong>
+              ${o.lockedSnapshot && o.lockedSnapshot.locked ? `<div style="font-size:11px; color:var(--text-sub);">${icon('lock')} 已鎖定</div>` : ''}
+            </td>
+            <td>
+              ${statusBadge}
+              ${o.paymentLast5 ? `<div style="font-size:12px; margin-top:3px;">末五碼：<code>${escapeHtml(o.paymentLast5)}</code></div>` : ''}
+              ${o.amountChanged ? `<div style="margin-top:4px;"><span class="badge badge-changed">${icon('alert')} ${escapeHtml(o.amountChangeNote || '金額有異動')}</span></div>` : ''}
+            </td>
+            <td>
+              <div style="display:flex; flex-direction:column; gap:5px;">
+                ${!isClosed ? `<button class="btn btn-sm" onclick="loadOrderIntoForm('${escapeAttr(o.orderId)}')">${icon("edit")} 修改</button>` : ''}
+                ${!isCancelled ? `<button class="btn btn-sm" onclick="openReportModal('${escapeAttr(o.orderId)}')">${icon("card")} 回報末五碼</button>` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderPolls() {
+      const polls = getActivePolls();
+      const el = document.getElementById('polls-list');
+      if (polls.length === 0) {
+        el.innerHTML = '<p class="muted">開團者尚未發起投票</p>';
+        return;
+      }
+      el.innerHTML = polls.map(p => {
+        const votes = p.votes || {};
+        const totalVotes = Object.values(votes).reduce((a, b) => a + Number(b || 0), 0);
+        const optionsHtml = (p.options || []).map((opt, idx) => {
+          const count = Number(votes[String(idx)] || 0);
+          const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+          return `
+            <div style="margin-bottom:8px;">
+              <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:3px;">
+                <span>${escapeHtml(opt)}</span>
+                <span><strong>${count} 票</strong> (${pct}%)</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <div class="progress-bar-bg" style="flex:1; margin:0; height:8px;">
+                  <div class="progress-bar-fill" style="width:${pct}%;"></div>
+                </div>
+                <button class="btn btn-sm" onclick="votePoll('${escapeAttr(p.pollId)}', ${idx})">投這項</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return `
+          <div style="border:1px solid var(--border-soft); border-radius:var(--radius-md); padding:12px; margin-bottom:10px; background:#FFFEFC;">
+            <div style="font-weight:700; margin-bottom:8px;">${escapeHtml(p.question)}</div>
+            ${optionsHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMessages() {
+      const msgs = getActiveMessages();
+      const el = document.getElementById('messages-list');
+      if (msgs.length === 0) {
+        el.innerHTML = '<p class="muted">還沒有留言，有問題歡迎在下方發問～</p>';
+        return;
+      }
+      el.innerHTML = msgs.map(m => `
+        <div style="padding:9px 12px; border-radius:var(--radius-md); background:${m.isAdmin ? 'var(--accent-soft)' : 'var(--bg-soft)'}; border:1px solid var(--border-soft);">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; margin-bottom:3px;">
+            <strong>${escapeHtml(m.authorName)} ${m.isAdmin ? '<span class="badge badge-open" style="font-size:11px;">開團者回覆</span>' : ''}</strong>
+            <span class="muted" style="font-size:11px;">${formatTime(m.createdAt)}</span>
+          </div>
+          <div style="font-size:13.5px;">${escapeHtml(m.content)}</div>
+        </div>
+      `).join('');
+    }
+
+    /* ==================== 團員操作（跟單 / 改單 / 回報 / 投票 / 留言） ==================== */
+    function loadOrderIntoForm(orderId) {
+      const order = getActiveOrders().find(o => o.orderId === orderId);
+      if (!order) return;
+      state.editingOrderId = order.orderId;
+      state.draftQuantities = {};
+      (order.selections || []).forEach(s => {
+        state.draftQuantities[s.itemId] = Number(s.qty || 0);
+      });
+
+      document.getElementById('order-member-name').value = order.memberName || '';
+      document.getElementById('order-contact').value = order.contact || '';
+      document.getElementById('order-last5').value = order.paymentLast5 || '';
+      document.getElementById('order-note').value = order.note || '';
+
+      document.getElementById('order-form-heading').textContent = `${icon("edit")} 修改跟單：${order.memberName}`;
+      document.getElementById('btn-reset-order-form').classList.remove('hidden');
+      document.getElementById('btn-cancel-order').classList.remove('hidden');
+
+      renderMemberView();
+      document.getElementById('order-form-section').scrollIntoView({ behavior: 'smooth' });
+      showToast(`已載入「${order.memberName}」的訂單，修改後請按送出`);
+    }
+
+    function resetMemberOrderForm() {
+      state.editingOrderId = '';
+      state.draftQuantities = {};
+      document.getElementById('order-member-name').value = '';
+      document.getElementById('order-contact').value = '';
+      document.getElementById('order-last5').value = '';
+      document.getElementById('order-note').value = '';
+      document.getElementById('order-form-heading').innerHTML = `${icon('edit')} 填寫 / 修改我的跟單`;
+      document.getElementById('btn-reset-order-form').classList.add('hidden');
+      document.getElementById('btn-cancel-order').classList.add('hidden');
+      renderMemberView();
+    }
+
+    async function submitMemberOrder(isCancel) {
+      const group = getActiveGroup();
+      if (!group) return showToast('目前沒有可跟單的團購');
+      if (group.status === 'closed') return showToast('此團購已結單鎖定');
+
+      const memberName = document.getElementById('order-member-name').value.trim();
+      if (!memberName) return showToast('請先填寫跟單者姓名或暱稱');
+
+      const items = group.items || [];
+      const selections = isCancel ? [] : items
+        .map(it => ({ itemId: it.id, name: it.name, price: Number(it.price || 0), qty: Number(state.draftQuantities[it.id] || 0) }))
+        .filter(s => s.qty > 0);
+
+      if (!isCancel && selections.length === 0 && !state.editingOrderId) {
+        return showToast('請至少選擇 1 件商品再送出跟單');
+      }
+
+      if (isCancel && !confirm(`確定要取消「${memberName}」的跟單嗎？`)) return;
+
+      const btnSubmit = document.getElementById('btn-submit-order');
+      const btnCancel = document.getElementById('btn-cancel-order');
+      btnSubmit.disabled = true;
+      btnCancel.disabled = true;
+      const origText = btnSubmit.textContent;
+      btnSubmit.textContent = '處理中…';
+
+      const orderPayload = {
+        orderId: state.editingOrderId || '',
+        memberName,
+        contact: document.getElementById('order-contact').value.trim(),
+        selections,
+        note: document.getElementById('order-note').value.trim(),
+        paymentLast5: document.getElementById('order-last5').value.trim(),
+        isCancel: Boolean(isCancel || selections.length === 0)
+      };
+
+      try {
+        if (isCloudMode()) {
+          await callGasPost({ action: 'upsertOrder', groupId: group.groupId, order: orderPayload });
+          resetMemberOrderForm();
+          await refreshData(false);
+        } else {
+          upsertLocalDemoOrder(group.groupId, orderPayload);
+          resetMemberOrderForm();
+          renderAll();
+        }
+        showToast(orderPayload.isCancel ? '已取消跟單並重新試算全團' : '已儲存跟單並更新全團分攤');
+      } catch (err) {
+        // 錯誤保留：不清空表單內容
+        showToast('送出失敗（已保留您填寫的資料）：' + err.message);
+      } finally {
+        btnSubmit.disabled = false;
+        btnCancel.disabled = false;
+        btnSubmit.textContent = origText;
+      }
+    }
+
+    function upsertLocalDemoOrder(groupId, orderInput) {
+      const now = new Date().toISOString();
+      const idx = state.db.orders.findIndex(o => o.groupId === groupId && (
+        (orderInput.orderId && o.orderId === orderInput.orderId) ||
+        (!orderInput.orderId && o.memberName.trim() === orderInput.memberName.trim())
+      ));
+      const existing = idx >= 0 ? state.db.orders[idx] : null;
+      const prevFinal = existing ? Number(existing.finalAmount || 0) : 0;
+      const hadPayment = Boolean(existing && (existing.paymentLast5 || existing.paymentStatus === 'paid' || existing.paymentStatus === 'pending_check'));
+
+      const orderObj = {
+        orderId: existing ? existing.orderId : ('ORD_' + Date.now()),
+        groupId,
+        memberName: orderInput.memberName,
+        contact: orderInput.contact,
+        selections: orderInput.isCancel ? [] : orderInput.selections,
+        subtotal: 0,
+        discountAmount: 0,
+        shippingFee: 0,
+        finalAmount: 0,
+        paymentLast5: orderInput.paymentLast5 !== undefined ? orderInput.paymentLast5 : (existing ? existing.paymentLast5 : ''),
+        paymentStatus: existing ? existing.paymentStatus : 'unpaid',
+        amountChanged: existing ? Boolean(existing.amountChanged) : false,
+        amountChangeNote: existing ? existing.amountChangeNote : '',
+        lockedSnapshot: null,
+        note: orderInput.note,
+        createdAt: existing ? existing.createdAt : now,
+        updatedAt: now
+      };
+
+      if (idx >= 0) state.db.orders[idx] = orderObj;
+      else state.db.orders.push(orderObj);
+
+      recalculateLocalDemoOrders(groupId, false);
+
+      const updated = state.db.orders.find(o => o.orderId === orderObj.orderId);
+      if (updated && existing) {
+        const newFinal = Number(updated.finalAmount || 0);
+        if (Math.abs(newFinal - prevFinal) > 0.0001 && (hadPayment || updated.paymentLast5)) {
+          updated.paymentStatus = 'pending_check';
+          updated.amountChanged = true;
+          updated.amountChangeNote = `金額有異動（原 $${prevFinal} → 現 $${newFinal}${orderInput.isCancel ? '，已取消' : ''}）`;
+        }
+      }
+      saveDemoDb();
+    }
+
+    function openReportModal(orderId) {
+      const order = getActiveOrders().find(o => o.orderId === orderId);
+      if (!order) return;
+      state.reportingOrderId = orderId;
+      document.getElementById('report-modal-info').textContent = `跟單者：${order.memberName}｜應付金額：$${order.finalAmount}`;
+      document.getElementById('report-last5-input').value = order.paymentLast5 || '';
+      document.getElementById('report-modal').classList.add('open');
+    }
+
+    async function confirmPaymentReport() {
+      const last5 = document.getElementById('report-last5-input').value.trim();
+      if (!last5) return showToast('請輸入匯款帳號末五碼');
+      const btn = document.getElementById('btn-confirm-report');
+      btn.disabled = true;
+      btn.textContent = '處理中…';
+
+      try {
+        if (isCloudMode()) {
+          await callGasPost({
+            action: 'updatePaymentReport',
+            groupId: state.activeGroupId,
+            orderId: state.reportingOrderId,
+            paymentLast5: last5
+          });
+          closeModal('report-modal');
+          await refreshData(false);
+        } else {
+          const order = state.db.orders.find(o => o.orderId === state.reportingOrderId);
+          if (order) {
+            order.paymentLast5 = last5;
+            order.paymentStatus = order.paymentStatus === 'paid' ? 'paid' : 'pending_check';
+            order.updatedAt = new Date().toISOString();
+            saveDemoDb();
+          }
+          closeModal('report-modal');
+          renderAll();
+        }
+        showToast('已送出繳款末五碼回報');
+      } catch (err) {
+        showToast('回報失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '送出回報';
+      }
+    }
+
+    async function votePoll(pollId, optionIndex) {
+      try {
+        if (isCloudMode()) {
+          await callGasPost({ action: 'votePoll', pollId, optionIndex });
+          await refreshData(false);
+        } else {
+          const poll = state.db.polls.find(p => p.pollId === pollId);
+          if (poll) {
+            poll.votes = poll.votes || {};
+            poll.votes[String(optionIndex)] = Number(poll.votes[String(optionIndex)] || 0) + 1;
+            saveDemoDb();
+            renderPolls();
+          }
+        }
+        showToast('感謝投票');
+      } catch (err) {
+        showToast('投票失敗：' + err.message);
+      }
+    }
+
+    async function submitMessage(asAdmin) {
+      const group = getActiveGroup();
+      if (!group) return;
+      const authorName = asAdmin ? '開團者' : document.getElementById('msg-author').value.trim();
+      const content = asAdmin
+        ? document.getElementById('admin-msg-content').value.trim()
+        : document.getElementById('msg-content').value.trim();
+
+      if (!authorName || !content) return showToast('請填寫暱稱與留言內容');
+
+      try {
+        if (isCloudMode()) {
+          await callGasPost({
+            action: 'addMessage',
+            groupId: group.groupId,
+            authorName,
+            content,
+            isAdmin: asAdmin,
+            adminPassword: asAdmin ? state.adminPassword : ''
+          });
+          if (asAdmin) document.getElementById('admin-msg-content').value = '';
+          else document.getElementById('msg-content').value = '';
+          await refreshData(false);
+        } else {
+          state.db.messages.push({
+            messageId: 'MSG_' + Date.now(),
+            groupId: group.groupId,
+            authorName,
+            content,
+            isAdmin: Boolean(asAdmin),
+            createdAt: new Date().toISOString()
+          });
+          saveDemoDb();
+          if (asAdmin) document.getElementById('admin-msg-content').value = '';
+          else document.getElementById('msg-content').value = '';
+          renderMessages();
+        }
+        showToast('留言已發布');
+      } catch (err) {
+        showToast('留言失敗：' + err.message);
+      }
+    }
+
+    /* ==================== 開團者管理後台 ==================== */
+    function switchMainTab(tab) {
+      const isMember = tab === 'member';
+      document.getElementById('view-member').classList.toggle('hidden', !isMember);
+      document.getElementById('view-admin').classList.toggle('hidden', isMember);
+      document.getElementById('tab-member-btn').classList.toggle('btn-primary', isMember);
+      document.getElementById('tab-admin-btn').classList.toggle('btn-primary', !isMember);
+      if (!isMember && state.adminUnlocked) {
+        renderAdminView();
+      }
+    }
+
+    async function unlockAdmin() {
+      const pwd = document.getElementById('admin-password-input').value;
+      if (!pwd) return showToast('請輸入管理密碼');
+      const btn = document.getElementById('btn-unlock-admin');
+      btn.disabled = true;
+      btn.textContent = '驗證中…';
+
+      try {
+        if (isCloudMode()) {
+          const url = `${state.gasUrl}?action=verifyAdmin&password=${encodeURIComponent(pwd)}&groupId=${encodeURIComponent(state.activeGroupId || '')}`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.message || '管理密碼錯誤');
+        } else {
+          if (pwd !== 'admin123' && pwd !== state.adminPassword) {
+            throw new Error('管理密碼錯誤，請重新確認');
+          }
+        }
+        state.adminUnlocked = true;
+        state.adminPassword = pwd;
+        document.getElementById('admin-lock-box').classList.add('hidden');
+        document.getElementById('admin-panel').classList.remove('hidden');
+        renderAdminView();
+        showToast('已解鎖開團者管理後台');
+      } catch (err) {
+        showToast('' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '解鎖後台';
+      }
+    }
+
+    function renderAdminView() {
+      const group = getActiveGroup();
+      if (!group && !state.isCreatingNewGroup) {
+        prepareNewGroup();
+      } else if (group && !state.isCreatingNewGroup) {
+        loadGroupIntoEditor(group);
+      }
+      renderAdminOrdersTable();
+    }
+
+    function loadGroupIntoEditor(group) {
+      const cfg = group.config || {};
+      document.getElementById('editor-mode-title').innerHTML = `${icon('edit')} 編輯團購：${escapeHtml(group.title)}`;
+      document.getElementById('ed-title').value = group.title || '';
+      document.getElementById('ed-deadline').value = group.deadline || '';
+      document.getElementById('ed-target').value = cfg.targetAmount || 0;
+      document.getElementById('ed-desc').value = cfg.description || '';
+      document.getElementById('ed-calc-order').value = cfg.calcOrder || 'discount_first';
+      document.getElementById('ed-split-mode').value = cfg.shippingSplitMode || 'by_amount';
+      document.getElementById('ed-total-shipping').value = cfg.totalShipping || 0;
+      document.getElementById('ed-free-shipping').value = cfg.freeShippingThreshold || 0;
+      document.getElementById('ed-discount-type').value = cfg.discountType || 'none';
+      document.getElementById('ed-discount-threshold').value = cfg.discountThreshold || 0;
+      document.getElementById('ed-discount-value').value = cfg.discountValue || 0;
+      document.getElementById('ed-round-mode').value = cfg.roundMode || 'integer';
+
+      state.editorItems = JSON.parse(JSON.stringify(group.items || []));
+      renderEditorItems();
+    }
+
+    function prepareNewGroup() {
+      state.isCreatingNewGroup = true;
+      document.getElementById('editor-mode-title').innerHTML = `${icon('sparkles')} 建立全新團購活動`;
+      document.getElementById('ed-title').value = '';
+      document.getElementById('ed-deadline').value = '';
+      document.getElementById('ed-target').value = 3000;
+      document.getElementById('ed-desc').value = '匯款帳號：\n取貨時間與地點：';
+      document.getElementById('ed-calc-order').value = 'discount_first';
+      document.getElementById('ed-split-mode').value = 'by_amount';
+      document.getElementById('ed-total-shipping').value = 120;
+      document.getElementById('ed-free-shipping').value = 2000;
+      document.getElementById('ed-discount-type').value = 'none';
+      document.getElementById('ed-discount-threshold').value = 0;
+      document.getElementById('ed-discount-value').value = 0;
+      document.getElementById('ed-round-mode').value = 'integer';
+      state.editorItems = [{ id: 'ITEM_' + Date.now(), name: '', spec: '', price: 100, officialUrl: '', imageUrl: '' }];
+      renderEditorItems();
+      showToast('已切換為建立新團表單，填寫後請按「儲存團購設定與商品」');
+    }
+
+    function duplicateCurrentGroup() {
+      const cur = getActiveGroup();
+      if (!cur) return prepareNewGroup();
+      state.isCreatingNewGroup = true;
+      loadGroupIntoEditor(cur);
+      document.getElementById('editor-mode-title').innerHTML = `${icon('copy')} 複製開新團（已清空舊訂單與結單時間）`;
+      document.getElementById('ed-title').value = cur.title + '（續開團）';
+      document.getElementById('ed-deadline').value = '';
+      showToast('已帶入上一團規則與品項，請設定新標題後按儲存！');
+    }
+
+    function addEditorItemRow() {
+      state.editorItems.push({
+        id: 'ITEM_' + Date.now() + '_' + Math.floor(Math.random() * 100),
+        name: '',
+        spec: '',
+        price: 0,
+        officialUrl: '',
+        imageUrl: ''
+      });
+      renderEditorItems();
+    }
+
+    function removeEditorItemRow(idx) {
+      state.editorItems.splice(idx, 1);
+      renderEditorItems();
+    }
+
+    function renderEditorItems() {
+      const container = document.getElementById('editor-items-list');
+      container.innerHTML = state.editorItems.map((it, idx) => `
+        <div style="border:1px solid var(--border-soft); border-radius:var(--radius-md); padding:12px; background:var(--bg-soft);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong>商品 #${idx + 1}</strong>
+            <button class="btn btn-danger btn-sm" onclick="removeEditorItemRow(${idx})">移除</button>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>商品名稱 *</label>
+              <input type="text" value="${escapeAttr(it.name)}" onchange="state.editorItems[${idx}].name=this.value" placeholder="品項名稱" />
+            </div>
+            <div class="field">
+              <label>規格說明</label>
+              <input type="text" value="${escapeAttr(it.spec || '')}" onchange="state.editorItems[${idx}].spec=this.value" placeholder="例如：500g / 盒" />
+            </div>
+            <div class="field">
+              <label>單價 ($)</label>
+              <input type="number" min="0" value="${Number(it.price || 0)}" onchange="state.editorItems[${idx}].price=Number(this.value||0)" />
+            </div>
+            <div class="field">
+              <label>官網 / 介紹連結（選填）</label>
+              <input type="url" value="${escapeAttr(it.officialUrl || '')}" onchange="state.editorItems[${idx}].officialUrl=this.value" placeholder="https://..." />
+            </div>
+          </div>
+          <div class="form-grid" style="margin-top:8px;">
+            <div class="field">
+              <label>商品圖片網址（或由右側選圖自動壓縮）</label>
+              <input type="text" id="item-img-url-${idx}" value="${escapeAttr(it.imageUrl || '')}" onchange="state.editorItems[${idx}].imageUrl=this.value" placeholder="https://... 或 data:image/jpeg;base64,..." />
+            </div>
+            <div class="field">
+              <label>本機選圖（自動等比例縮放 ≤480px 壓縮）</label>
+              <input type="file" accept="image/*" onchange="handleItemImageUpload(this, ${idx})" style="font-size:12px; padding:4px;" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* ==================== HTML5 Canvas 圖片自動縮放與壓縮 ==================== */
+    function compressImageFile(file, maxWidth, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+
+            let dataUrl = canvas.toDataURL('image/jpeg', quality);
+            // 保護 Google Sheets 單格 50,000 字元上限，壓縮至 35,000 字元內
+            if (dataUrl.length > 35000) {
+              dataUrl = canvas.toDataURL('image/jpeg', 0.55);
+            }
+            if (dataUrl.length > 42000) {
+              reject(new Error('圖片壓縮後仍超過 Google Sheets 單格字元安全上限，請換一張較小的圖片或改貼圖片網址'));
+              return;
+            }
+            resolve(dataUrl);
+          };
+          img.onerror = () => reject(new Error('無法解析圖片檔案'));
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => reject(new Error('讀取檔案失敗'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleItemImageUpload(inputEl, idx) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      try {
+        showToast('正在將商品圖縮放至寬度 ≤480px 並壓縮...');
+        const dataUrl = await compressImageFile(file, 480, 0.72);
+        state.editorItems[idx].imageUrl = dataUrl;
+        const urlInput = document.getElementById(`item-img-url-${idx}`);
+        if (urlInput) urlInput.value = dataUrl;
+        showToast(`商品圖壓縮完成（${Math.round(dataUrl.length / 1024)} KB，安全符合試算表上限）`);
+      } catch (err) {
+        showToast('' + err.message);
+      }
+    }
+
+    async function handleBgFileUpload(inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      try {
+        showToast('正在將背景圖縮放至寬度 ≤1280px 並壓縮...');
+        const dataUrl = await compressImageFile(file, 1280, 0.70);
+        document.getElementById('cfg-banner-url').value = dataUrl;
+        saveBrandAndVisualSettings();
+      } catch (err) {
+        showToast('' + err.message);
+      }
+    }
+
+    function clearCustomBg() {
+      document.getElementById('cfg-banner-url').value = '';
+      saveBrandAndVisualSettings();
+    }
+
+    function saveBrandAndVisualSettings() {
+      const cfg = {
+        platformTitle: document.getElementById('cfg-platform-title').value.trim() || DEFAULT_BRAND.platformTitle,
+        platformSubtitle: document.getElementById('cfg-platform-subtitle').value.trim(),
+        marqueeText: document.getElementById('cfg-marquee-text').value.trim(),
+        accentColor: document.getElementById('cfg-accent-color').value,
+        bannerUrl: document.getElementById('cfg-banner-url').value.trim(),
+        bannerOpacity: Number(document.getElementById('cfg-banner-opacity').value || 0.18)
+      };
+      localStorage.setItem(STORAGE_KEYS.BRAND_CFG, JSON.stringify(cfg));
+      applyBrandVisuals(cfg);
+      showToast('已更新平台名稱、跑馬燈與手繪背景設定（按「儲存團購設定」可一併同步至雲端）');
+    }
+
+    async function saveGroupEditor() {
+      const title = document.getElementById('ed-title').value.trim();
+      if (!title) return showToast('請填寫團購活動標題');
+
+      const cleanItems = state.editorItems
+        .filter(it => it.name && it.name.trim())
+        .map((it, i) => ({
+          id: it.id || ('ITEM_' + (i + 1)),
+          name: it.name.trim(),
+          spec: (it.spec || '').trim(),
+          price: Math.max(0, Number(it.price || 0)),
+          officialUrl: (it.officialUrl || '').trim(),
+          imageUrl: (it.imageUrl || '').trim()
+        }));
+
+      if (cleanItems.length === 0) return showToast('請至少新增 1 項商品');
+
+      const config = {
+        description: document.getElementById('ed-desc').value,
+        targetAmount: Math.max(0, Number(document.getElementById('ed-target').value || 0)),
+        calcOrder: document.getElementById('ed-calc-order').value,
+        shippingSplitMode: document.getElementById('ed-split-mode').value,
+        totalShipping: Math.max(0, Number(document.getElementById('ed-total-shipping').value || 0)),
+        freeShippingThreshold: Math.max(0, Number(document.getElementById('ed-free-shipping').value || 0)),
+        discountType: document.getElementById('ed-discount-type').value,
+        discountThreshold: Math.max(0, Number(document.getElementById('ed-discount-threshold').value || 0)),
+        discountValue: Math.max(0, Number(document.getElementById('ed-discount-value').value || 0)),
+        roundMode: document.getElementById('ed-round-mode').value,
+        decimals: 1,
+        platformTitle: document.getElementById('cfg-platform-title').value.trim() || DEFAULT_BRAND.platformTitle,
+        platformSubtitle: document.getElementById('cfg-platform-subtitle').value.trim(),
+        marqueeText: document.getElementById('cfg-marquee-text').value.trim(),
+        accentColor: document.getElementById('cfg-accent-color').value,
+        bannerOpacity: Number(document.getElementById('cfg-banner-opacity').value || 0.18)
+      };
+
+      const bannerUrl = document.getElementById('cfg-banner-url').value.trim();
+      const newAdminPassword = document.getElementById('ed-new-password').value.trim();
+      const groupPayload = {
+        title,
+        status: 'open',
+        deadline: document.getElementById('ed-deadline').value,
+        config,
+        items: cleanItems,
+        bannerUrl,
+        ...(newAdminPassword ? { newAdminPassword } : {})
+      };
+
+      const btn = document.getElementById('btn-save-group');
+      btn.disabled = true;
+      btn.textContent = '儲存中…';
+
+      try {
+        if (isCloudMode()) {
+          if (state.isCreatingNewGroup || !getActiveGroup()) {
+            const res = await callGasPost({ action: 'createGroup', adminPassword: state.adminPassword, group: groupPayload });
+            state.activeGroupId = res.groupId;
+          } else {
+            await callGasPost({ action: 'updateGroup', adminPassword: state.adminPassword, groupId: state.activeGroupId, group: groupPayload });
+          }
+          if (newAdminPassword) state.adminPassword = newAdminPassword;
+          state.isCreatingNewGroup = false;
+          document.getElementById('ed-new-password').value = '';
+          await refreshData(false);
+        } else {
+          const now = new Date().toISOString();
+          if (state.isCreatingNewGroup || !getActiveGroup()) {
+            const newId = 'G_LOCAL_' + Date.now();
+            state.db.groups.push({ groupId: newId, ...groupPayload, createdAt: now, updatedAt: now });
+            state.activeGroupId = newId;
+          } else {
+            const cur = getActiveGroup();
+            Object.assign(cur, groupPayload, { updatedAt: now });
+            if (cur.status !== 'closed') recalculateLocalDemoOrders(cur.groupId, false);
+          }
+          if (newAdminPassword) state.adminPassword = newAdminPassword;
+          state.isCreatingNewGroup = false;
+          document.getElementById('ed-new-password').value = '';
+          saveDemoDb();
+          renderAll();
+        }
+        showToast('團購設定與商品已成功儲存');
+      } catch (err) {
+        showToast('儲存失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `${icon('save')} 儲存團購設定與商品`;
+      }
+    }
+
+    async function changeGroupStatus(targetStatus) {
+      const group = getActiveGroup();
+      if (!group) return;
+      const msgMap = {
+        closed: '確定要一鍵結單嗎？結單後將鎖定所有團員的應付金額與運費快照，團員無法再修改品項。',
+        open: '確定要重新開放跟單嗎？',
+        archived: '確定要封存此團嗎？'
+      };
+      if (!confirm(msgMap[targetStatus])) return;
+
+      try {
+        if (isCloudMode()) {
+          await callGasPost({ action: 'setGroupStatus', adminPassword: state.adminPassword, groupId: group.groupId, status: targetStatus });
+          await refreshData(false);
+        } else {
+          group.status = targetStatus;
+          group.updatedAt = new Date().toISOString();
+          if (targetStatus === 'closed') recalculateLocalDemoOrders(group.groupId, true);
+          saveDemoDb();
+          renderAll();
+        }
+        showToast('團購狀態已更新為：' + targetStatus);
+      } catch (err) {
+        showToast('狀態切換失敗：' + err.message);
+      }
+    }
+
+    async function deleteCurrentGroup() {
+      const group = getActiveGroup();
+      if (!group) return;
+      if (!confirm(`確定要永久刪除「${group.title}」及其所有訂單、留言與投票嗎？`)) return;
+
+      try {
+        if (isCloudMode()) {
+          await callGasPost({ action: 'deleteGroup', adminPassword: state.adminPassword, groupId: group.groupId });
+          state.activeGroupId = '';
+          await refreshData(false);
+        } else {
+          const gid = group.groupId;
+          state.db.groups = state.db.groups.filter(g => g.groupId !== gid);
+          state.db.orders = state.db.orders.filter(o => o.groupId !== gid);
+          state.db.messages = state.db.messages.filter(m => m.groupId !== gid);
+          state.db.polls = state.db.polls.filter(p => p.groupId !== gid);
+          state.activeGroupId = state.db.groups.length > 0 ? state.db.groups[0].groupId : '';
+          saveDemoDb();
+          renderAll();
+        }
+        showToast('已刪除該團購場次');
+      } catch (err) {
+        showToast('刪除失敗：' + err.message);
+      }
+    }
+
+    /* ==================== 後台訂單對帳與三大匯出 ==================== */
+    function setAdminOrderFilter(filter) {
+      state.adminOrderFilter = filter;
+      document.querySelectorAll('[data-filter]').forEach(btn => {
+        btn.classList.toggle('btn-primary', btn.dataset.filter === filter);
+      });
+      renderAdminOrdersTable();
+    }
+
+    function renderAdminOrdersTable() {
+      let orders = getActiveOrders();
+      if (state.adminOrderFilter === 'changed') {
+        orders = orders.filter(o => o.amountChanged);
+      } else if (state.adminOrderFilter !== 'all') {
+        orders = orders.filter(o => (o.paymentStatus || 'unpaid') === state.adminOrderFilter);
+      }
+
+      const tbody = document.getElementById('admin-orders-tbody');
+      if (orders.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center; padding:16px;">此篩選條件下無訂單紀錄</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = orders.map(o => {
+        const itemsText = (o.selections || []).map(s => `${escapeHtml(s.name)} × ${s.qty}`).join('<br>') || '<span class="muted">（已取消）</span>';
+        return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(o.memberName)}</strong>
+              <div class="muted" style="font-size:12px;">${escapeHtml(o.contact || '')}</div>
+              ${o.note ? `<div class="muted" style="font-size:12px;">備註：${escapeHtml(o.note)}</div>` : ''}
+            </td>
+            <td>${itemsText}</td>
+            <td style="font-size:12.5px;">小計 $${o.subtotal}<br>折抵 -$${o.discountAmount}<br>運費 +$${o.shippingFee}</td>
+            <td>
+              <strong style="font-size:15px;">$${o.finalAmount}</strong>
+              <div style="margin-top:4px;">
+                <button class="btn btn-sm" style="font-size:11px; padding:2px 7px;" onclick="manualAdjustAmount('${escapeAttr(o.orderId)}', ${o.finalAmount})">微調金額</button>
+              </div>
+            </td>
+            <td>
+              <div>末五碼：<code>${escapeHtml(o.paymentLast5 || '未填')}</code></div>
+              <select style="margin-top:4px; padding:4px 8px; font-size:12.5px;" onchange="adminUpdateOrder('${escapeAttr(o.orderId)}', { paymentStatus: this.value })">
+                <option value="unpaid" ${o.paymentStatus === 'unpaid' ? 'selected' : ''}>未付款</option>
+                <option value="pending_check" ${o.paymentStatus === 'pending_check' ? 'selected' : ''}>待核對</option>
+                <option value="paid" ${o.paymentStatus === 'paid' ? 'selected' : ''}>已收款</option>
+              </select>
+              ${o.amountChanged ? `
+                <div style="margin-top:5px;">
+                  <span class="badge badge-changed">${icon('alert')} ${escapeHtml(o.amountChangeNote || '金額有異動')}</span>
+                  <button class="btn btn-sm" style="font-size:11px; padding:2px 6px; margin-top:3px;" onclick="adminUpdateOrder('${escapeAttr(o.orderId)}', { clearAmountChanged: true })">解除異動標示</button>
+                </div>
+              ` : ''}
+            </td>
+            <td>
+              <button class="btn btn-danger btn-sm" onclick="adminDeleteOrder('${escapeAttr(o.orderId)}')">刪除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function adminUpdateOrder(orderId, updates) {
+      try {
+        if (isCloudMode()) {
+          await callGasPost({
+            action: 'updateOrderStatus',
+            adminPassword: state.adminPassword,
+            groupId: state.activeGroupId,
+            orderId,
+            ...updates
+          });
+          await refreshData(false);
+        } else {
+          const order = state.db.orders.find(o => o.orderId === orderId);
+          if (order) {
+            if (updates.paymentStatus) order.paymentStatus = updates.paymentStatus;
+            if (updates.clearAmountChanged) {
+              order.amountChanged = false;
+              order.amountChangeNote = '';
+            }
+            if (updates.manualFinalAmount !== undefined) {
+              order.finalAmount = Number(updates.manualFinalAmount);
+              order.lockedSnapshot = { ...(order.lockedSnapshot || {}), manualOverride: true, finalAmount: order.finalAmount };
+            }
+            order.updatedAt = new Date().toISOString();
+            saveDemoDb();
+            renderAll();
+          }
+        }
+        showToast('已更新訂單狀態');
+      } catch (err) {
+        showToast('更新失敗：' + err.message);
+      }
+    }
+
+    function manualAdjustAmount(orderId, currentVal) {
+      const val = prompt('請輸入手動調整後的最終應付金額：', String(currentVal));
+      if (val === null) return;
+      const num = Number(val);
+      if (isNaN(num) || num < 0) return showToast('請輸入有效的非負數字');
+      adminUpdateOrder(orderId, { manualFinalAmount: num });
+    }
+
+    async function adminDeleteOrder(orderId) {
+      if (!confirm('確定要刪除此筆跟單紀錄嗎？未結單時將自動重新分攤全團金額。')) return;
+      try {
+        if (isCloudMode()) {
+          await callGasPost({ action: 'deleteOrder', adminPassword: state.adminPassword, groupId: state.activeGroupId, orderId });
+          await refreshData(false);
+        } else {
+          state.db.orders = state.db.orders.filter(o => o.orderId !== orderId);
+          const group = getActiveGroup();
+          if (group && group.status !== 'closed') recalculateLocalDemoOrders(group.groupId, false);
+          saveDemoDb();
+          renderAll();
+        }
+        showToast('已刪除該筆訂單');
+      } catch (err) {
+        showToast('刪除失敗：' + err.message);
+      }
+    }
+
+    async function createNewPoll() {
+      const group = getActiveGroup();
+      if (!group) return;
+      const question = document.getElementById('poll-new-question').value.trim();
+      const options = document.getElementById('poll-new-options').value
+        .split('\n')
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      if (!question || options.length < 2) return showToast('請輸入投票題目與至少 2 個選項');
+
+      try {
+        if (isCloudMode()) {
+          await callGasPost({ action: 'createPoll', adminPassword: state.adminPassword, groupId: group.groupId, question, options });
+          document.getElementById('poll-new-question').value = '';
+          document.getElementById('poll-new-options').value = '';
+          await refreshData(false);
+        } else {
+          const votes = {};
+          options.forEach((_, i) => { votes[String(i)] = 0; });
+          state.db.polls.push({
+            pollId: 'POLL_' + Date.now(),
+            groupId: group.groupId,
+            question,
+            options,
+            votes,
+            createdAt: new Date().toISOString()
+          });
+          saveDemoDb();
+          document.getElementById('poll-new-question').value = '';
+          document.getElementById('poll-new-options').value = '';
+          renderPolls();
+        }
+        showToast('已成功建立投票');
+      } catch (err) {
+        showToast('建立投票失敗：' + err.message);
+      }
+    }
+
+    /* ==================== 三大匯出工具（LINE 清單 / CSV 防注入 / JSON 備份） ==================== */
+    function copyLineReconciliation() {
+      const group = getActiveGroup();
+      if (!group) return;
+      const orders = getActiveOrders().filter(o => Number(o.subtotal || 0) > 0 || o.amountChanged);
+
+      const paid = orders.filter(o => o.paymentStatus === 'paid' && !o.amountChanged);
+      const pending = orders.filter(o => o.paymentStatus === 'pending_check' && !o.amountChanged);
+      const changed = orders.filter(o => o.amountChanged);
+      const unpaid = orders.filter(o => (o.paymentStatus || 'unpaid') === 'unpaid' && !o.amountChanged);
+
+      const fmtLine = o => {
+        const items = (o.selections || []).map(s => `${s.name}x${s.qty}`).join('、') || '已取消';
+        return `• ${o.memberName}：$${o.finalAmount}（${items}）${o.paymentLast5 ? ` [末五碼:${o.paymentLast5}]` : ''}`;
+      };
+
+      const lines = [
+        `【${group.title}】團購對帳清單`,
+        `狀態：${group.status === 'closed' ? '[已結單鎖定]' : '[開放跟單中]'}`,
+        `──────────────────`,
+        `已收款 (${paid.length}人)：`,
+        ...(paid.length ? paid.map(fmtLine) : ['（無）']),
+        ``,
+        `[待核對末五碼] (${pending.length}人)：`,
+        ...(pending.length ? pending.map(fmtLine) : ['（無）']),
+        ``,
+        `[金額有異動需補退差額] (${changed.length}人)：`,
+        ...(changed.length ? changed.map(o => `${fmtLine(o)} → ${o.amountChangeNote}`) : ['（無）']),
+        ``,
+        `[尚未匯款回報] (${unpaid.length}人)：`,
+        ...(unpaid.length ? unpaid.map(fmtLine) : ['（無）'])
+      ];
+
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        showToast('已複製 LINE 群組純文字對帳清單');
+      });
+    }
+
+    function sanitizeCsvCell(val) {
+      let str = String(val === null || val === undefined ? '' : val);
+      // 防 CSV 公式注入（=, +, -, @ 開頭加前置單引號）
+      if (/^[=+\-@]/.test(str)) {
+        str = "'" + str;
+      }
+      return '"' + str.replace(/"/g, '""') + '"';
+    }
+
+    function exportGroupCsv() {
+      const group = getActiveGroup();
+      if (!group) return;
+      const orders = getActiveOrders();
+      const headers = ['訂單編號', '跟單者', '聯絡方式', '訂購品項', '商品小計', '優惠折抵', '運費分攤', '應付總額', '匯款末五碼', '付款狀態', '金額異動警示', '備註', '更新時間'];
+      const rows = orders.map(o => {
+        const itemsStr = (o.selections || []).map(s => `${s.name} x${s.qty}`).join(' / ');
+        const statusZh = { paid: '已收款', pending_check: '待核對', unpaid: '未付款' }[o.paymentStatus || 'unpaid'];
+        return [
+          o.orderId, o.memberName, o.contact, itemsStr,
+          o.subtotal, o.discountAmount, o.shippingFee, o.finalAmount,
+          o.paymentLast5, statusZh, o.amountChanged ? o.amountChangeNote : '',
+          o.note, o.updatedAt
+        ].map(sanitizeCsvCell).join(',');
+      });
+
+      // 加入 UTF-8 BOM (\uFEFF) 防止 Excel 開啟中文亂碼
+      const csvContent = '\uFEFF' + [headers.map(sanitizeCsvCell).join(','), ...rows].join('\r\n');
+      downloadBlob(csvContent, `${group.title}_對帳明細.csv`, 'text/csv;charset=utf-8;');
+      showToast('已下載含 UTF-8 BOM 與防注入保護之 CSV 檔');
+    }
+
+    function exportFullJson() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        version: 'v1.0',
+        groups: state.db.groups,
+        orders: state.db.orders,
+        messages: state.db.messages,
+        polls: state.db.polls
+      };
+      downloadBlob(JSON.stringify(payload, null, 2), `多團購平台完整備份_${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+      showToast('已匯出 JSON 完整備份');
+    }
+
+    function importFullJson(inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || !Array.isArray(parsed.groups)) {
+            throw new Error('JSON 備份格式不正確，缺少 groups 陣列');
+          }
+          if (!confirm(`確定要匯入備份檔嗎？（內含 ${parsed.groups.length} 場團購、${(parsed.orders || []).length} 筆訂單）`)) return;
+
+          if (isCloudMode()) {
+            await callGasPost({ action: 'importBackup', adminPassword: state.adminPassword, backup: parsed });
+            await refreshData(false);
+          } else {
+            state.db = {
+              activeGroupId: parsed.groups[0] ? parsed.groups[0].groupId : '',
+              groups: parsed.groups,
+              orders: parsed.orders || [],
+              messages: parsed.messages || [],
+              polls: parsed.polls || []
+            };
+            state.activeGroupId = state.db.activeGroupId;
+            saveDemoDb();
+            renderAll();
+          }
+          showToast('備份資料已成功還原');
+        } catch (err) {
+          showToast('匯入失敗：' + err.message);
+        } finally {
+          inputEl.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* ==================== 雲端連線設定與導覽輔助 ==================== */
+    function onSelectGroup(gid) {
+      state.activeGroupId = gid;
+      state.editingOrderId = '';
+      state.draftQuantities = {};
+      state.isCreatingNewGroup = false;
+      refreshData(false);
+    }
+
+    function copyShareLink() {
+      const url = new URL(window.location.href);
+      if (state.activeGroupId) url.searchParams.set('group', state.activeGroupId);
+      navigator.clipboard.writeText(url.toString()).then(() => {
+        showToast('已複製直達此團購的分享連結');
+      });
+    }
+
+    function openCloudConfigModal() {
+      document.getElementById('gas-url-input').value = state.gasUrl;
+      document.getElementById('cloud-modal').classList.add('open');
+    }
+
+    async function testGasPing() {
+      const url = document.getElementById('gas-url-input').value.trim();
+      if (!url) return showToast('請先貼上 GAS Web App 網址');
+      try {
+        const res = await fetch(`${url}?action=ping`);
+        const data = await res.json();
+        if (data.ok) showToast('連線測試成功，後端正常運作中');
+        else throw new Error(data.error || '回應異常');
+      } catch (err) {
+        showToast('連線失敗，請確認網址與部署權限（任何人）：' + err.message);
+      }
+    }
+
+    async function saveGasUrl() {
+      const url = document.getElementById('gas-url-input').value.trim();
+      state.gasUrl = url;
+      if (url) localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
+      else localStorage.removeItem(STORAGE_KEYS.GAS_URL);
+      closeModal('cloud-modal');
+      await refreshData(true);
+    }
+
+    async function disconnectCloud() {
+      state.gasUrl = '';
+      localStorage.removeItem(STORAGE_KEYS.GAS_URL);
+      document.getElementById('gas-url-input').value = '';
+      closeModal('cloud-modal');
+      await refreshData(false);
+      showToast('已切回本機展示測試模式');
+    }
+
+    function openLightbox(src, caption) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-caption').textContent = caption || '';
+      document.getElementById('img-modal').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function downloadBlob(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    function formatTime(iso) {
+      if (!iso) return '';
+      try {
+        const d = new Date(iso);
+        return d.toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      } catch (e) {
+        return iso;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
