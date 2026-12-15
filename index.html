@@ -664,6 +664,224 @@
 
     .muted { color: var(--text-sub); font-size: 13px; }
     .hidden { display: none !important; }
+
+    /* ==================== Mobile-First 手機優先操作體驗強化 (v1.3.0) ==================== */
+    /* 1. 防止 iOS Safari 點擊輸入框自動縮放跑版（字級維持 >= 16px） */
+    @media (max-width: 767px) {
+      select, input[type="text"], input[type="number"], input[type="password"], input[type="url"], input[type="datetime-local"], textarea {
+        font-size: 16px !important;
+        padding: 10px 12px;
+      }
+      .btn {
+        min-height: 42px;
+        padding: 9px 14px;
+      }
+      .btn-sm {
+        min-height: 36px;
+        padding: 6px 11px;
+        font-size: 13px;
+      }
+      .container {
+        padding: 14px 12px 110px;
+      }
+      .card {
+        padding: 15px 14px;
+        border-radius: 16px;
+        margin-bottom: 14px;
+      }
+      .brand-header {
+        padding: 14px 10px 10px;
+      }
+      .brand-title {
+        font-size: 22px;
+      }
+      .marquee-wrap {
+        margin: 10px auto 4px;
+        padding: 5px 10px;
+      }
+      /* 頂部工具列在手機上精簡為單列，次要工具可展開 */
+      .top-utility-bar {
+        padding: 6px 12px;
+      }
+      .utility-actions.mobile-collapsed {
+        display: none;
+      }
+      .utility-actions {
+        width: 100%;
+        padding-top: 6px;
+        border-top: 1px dashed var(--border-soft);
+        justify-content: flex-start;
+      }
+      /* 導覽工具列：團購選單全寬、前後台切換雙按鈕等寬並排 */
+      .nav-toolbar {
+        padding: 10px 12px;
+        gap: 10px;
+      }
+      .group-selector-wrap {
+        width: 100%;
+      }
+      #group-select {
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: 1 1 100%;
+      }
+      .tab-group {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .tab-group .btn {
+        width: 100%;
+      }
+      /* 三步驟引導在手機改為精簡橫排小膠囊，節省垂直滑動空間 */
+      .steps-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 6px;
+      }
+      .step-item {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 8px 9px;
+        gap: 4px;
+        font-size: 12px;
+      }
+      .step-item span.muted {
+        display: none;
+      }
+      /* 手機商品卡片改為「左圖右文＋大拇指加減鈕」橫式排版，單手瀏覽效率倍增 */
+      .items-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .product-card {
+        flex-direction: row;
+        align-items: stretch;
+      }
+      .product-img-wrap {
+        width: 104px;
+        min-width: 104px;
+        height: auto;
+        min-height: 108px;
+      }
+      .product-body {
+        padding: 10px 12px;
+        gap: 6px;
+      }
+      .qty-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 18px;
+      }
+      .qty-val {
+        min-width: 34px;
+        font-size: 15px;
+      }
+      /* 手機隱藏傳統寬表格，改顯示專屬手機卡片清單 */
+      .desktop-table-only {
+        display: none;
+      }
+      .mobile-cards-only {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+    }
+
+    /* 平板與桌機（>= 768px 且非手機模擬模式）：顯示完整表格，隱藏手機卡片 */
+    @media (min-width: 768px) {
+      .mobile-only-toggle {
+        display: none !important;
+      }
+      .mobile-cards-only {
+        display: none;
+      }
+      .desktop-table-only {
+        display: block;
+      }
+    }
+
+    /* 當在桌機上點擊「手機預覽模式」時，同步套用手機卡片視圖 */
+    body.preview-mobile .desktop-table-only {
+      display: none !important;
+    }
+    body.preview-mobile .mobile-cards-only {
+      display: flex !important;
+      flex-direction: column;
+      gap: 10px;
+    }
+    body.preview-mobile .product-card {
+      flex-direction: row;
+      align-items: stretch;
+    }
+    body.preview-mobile .product-img-wrap {
+      width: 100px;
+      min-width: 100px;
+      height: auto;
+      min-height: 104px;
+    }
+    body.preview-mobile .tab-group {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    /* 手機版跟單訂單卡片樣式 */
+    .order-mobile-card {
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      background: #FFFEFC;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .order-mobile-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      border-bottom: 1px dashed var(--border-soft);
+      padding-bottom: 6px;
+    }
+    .order-mobile-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    /* 手機底部固定「拇指快捷試算與前往結帳」浮動列 */
+    .mobile-sticky-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border-soft);
+      box-shadow: 0 -4px 20px rgba(47, 44, 40, 0.08);
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    @media (min-width: 768px) {
+      .mobile-sticky-bar {
+        display: none;
+      }
+    }
+    body.preview-mobile .mobile-sticky-bar {
+      display: flex !important;
+      position: sticky;
+      bottom: 0;
+    }
+    body.preview-tablet .mobile-sticky-bar {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
@@ -710,7 +928,8 @@
         <button class="btn btn-sm" id="btn-refresh" onclick="refreshData(true)">↻ 重新整理</button>
       </div>
 
-      <div class="utility-actions">
+      <button class="btn btn-sm mobile-only-toggle" type="button" onclick="toggleMobileUtility()" id="btn-mobile-utility">工具選單</button>
+      <div class="utility-actions mobile-collapsed" id="utility-actions-bar">
         <!-- 本機模式快速操作 -->
         <div id="demo-controls" style="display:inline-flex; gap:6px;">
           <button class="btn btn-sm" onclick="clearDemoData()">清空為空白測試</button>
@@ -887,7 +1106,7 @@
             <span><span data-icon="list"></span> 全團跟單與對帳進度（共 <span id="orders-count">0</span> 筆）</span>
             <span class="muted" style="font-size:12.5px;">匯款後可點「回報末五碼」</span>
           </div>
-          <div class="table-wrap">
+          <div class="table-wrap desktop-table-only">
             <table>
               <thead>
                 <tr>
@@ -902,6 +1121,7 @@
               <tbody id="member-orders-tbody"></tbody>
             </table>
           </div>
+          <div id="member-orders-mobile-list" class="mobile-cards-only"></div>
         </section>
 
         <!-- 互動區：口味投票 + 留言板 -->
@@ -1135,7 +1355,7 @@
               <button class="btn btn-sm" data-filter="changed" onclick="setAdminOrderFilter('changed')"><span data-icon="alert"></span> 金額有異動</button>
             </div>
 
-            <div class="table-wrap">
+            <div class="table-wrap desktop-table-only">
               <table>
                 <thead>
                   <tr>
@@ -1150,6 +1370,7 @@
                 <tbody id="admin-orders-tbody"></tbody>
               </table>
             </div>
+            <div id="admin-orders-mobile-list" class="mobile-cards-only"></div>
           </div>
 
           <!-- 5. 後台建立投票與官方回覆 -->
@@ -1179,9 +1400,19 @@
         </div>
       </section>
       <footer style="margin-top:36px; padding-top:14px; border-top:1px dashed var(--border-soft); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--text-sub);">
-        <span>多團購互動平台・溫潤日式手繪版</span>
+        <span>多團購互動平台・手機優先溫潤日式手繪版</span>
         <span id="footer-version-info" style="font-family:monospace;"></span>
       </footer>
+    </div>
+    <!-- 手機專屬底部快捷試算與跟單按鈕列 -->
+    <div class="mobile-sticky-bar" id="mobile-sticky-bar">
+      <div style="min-width:0;">
+        <div style="font-size:12px; color:var(--text-sub);" id="sticky-qty-label">尚未選購商品</div>
+        <div style="font-size:16px; font-weight:700; color:var(--accent);" id="sticky-final-label">預估 $0</div>
+      </div>
+      <button class="btn btn-primary" type="button" style="white-space:nowrap; flex-shrink:0;" onclick="scrollToOrderForm()">
+        <span data-icon="check"></span> 前往填單送出
+      </button>
     </div>
   </div>
 
@@ -1205,9 +1436,19 @@
         <button class="btn btn-primary" onclick="saveGasUrl()">儲存並同步</button>
       </div>
       <footer style="margin-top:36px; padding-top:14px; border-top:1px dashed var(--border-soft); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--text-sub);">
-        <span>多團購互動平台・溫潤日式手繪版</span>
+        <span>多團購互動平台・手機優先溫潤日式手繪版</span>
         <span id="footer-version-info" style="font-family:monospace;"></span>
       </footer>
+    </div>
+    <!-- 手機專屬底部快捷試算與跟單按鈕列 -->
+    <div class="mobile-sticky-bar" id="mobile-sticky-bar">
+      <div style="min-width:0;">
+        <div style="font-size:12px; color:var(--text-sub);" id="sticky-qty-label">尚未選購商品</div>
+        <div style="font-size:16px; font-weight:700; color:var(--accent);" id="sticky-final-label">預估 $0</div>
+      </div>
+      <button class="btn btn-primary" type="button" style="white-space:nowrap; flex-shrink:0;" onclick="scrollToOrderForm()">
+        <span data-icon="check"></span> 前往填單送出
+      </button>
     </div>
   </div>
 
@@ -1228,9 +1469,19 @@
         <button class="btn btn-primary" id="btn-confirm-report" onclick="confirmPaymentReport()">送出回報</button>
       </div>
       <footer style="margin-top:36px; padding-top:14px; border-top:1px dashed var(--border-soft); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--text-sub);">
-        <span>多團購互動平台・溫潤日式手繪版</span>
+        <span>多團購互動平台・手機優先溫潤日式手繪版</span>
         <span id="footer-version-info" style="font-family:monospace;"></span>
       </footer>
+    </div>
+    <!-- 手機專屬底部快捷試算與跟單按鈕列 -->
+    <div class="mobile-sticky-bar" id="mobile-sticky-bar">
+      <div style="min-width:0;">
+        <div style="font-size:12px; color:var(--text-sub);" id="sticky-qty-label">尚未選購商品</div>
+        <div style="font-size:16px; font-weight:700; color:var(--accent);" id="sticky-final-label">預估 $0</div>
+      </div>
+      <button class="btn btn-primary" type="button" style="white-space:nowrap; flex-shrink:0;" onclick="scrollToOrderForm()">
+        <span data-icon="check"></span> 前往填單送出
+      </button>
     </div>
   </div>
 
@@ -1241,9 +1492,19 @@
       <div id="lightbox-caption" style="margin-top:10px; font-weight:600;"></div>
       <button class="btn btn-sm" style="margin-top:10px;" onclick="closeModal('img-modal')">關閉預覽</button>
       <footer style="margin-top:36px; padding-top:14px; border-top:1px dashed var(--border-soft); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--text-sub);">
-        <span>多團購互動平台・溫潤日式手繪版</span>
+        <span>多團購互動平台・手機優先溫潤日式手繪版</span>
         <span id="footer-version-info" style="font-family:monospace;"></span>
       </footer>
+    </div>
+    <!-- 手機專屬底部快捷試算與跟單按鈕列 -->
+    <div class="mobile-sticky-bar" id="mobile-sticky-bar">
+      <div style="min-width:0;">
+        <div style="font-size:12px; color:var(--text-sub);" id="sticky-qty-label">尚未選購商品</div>
+        <div style="font-size:16px; font-weight:700; color:var(--accent);" id="sticky-final-label">預估 $0</div>
+      </div>
+      <button class="btn btn-primary" type="button" style="white-space:nowrap; flex-shrink:0;" onclick="scrollToOrderForm()">
+        <span data-icon="check"></span> 前往填單送出
+      </button>
     </div>
   </div>
 
@@ -1251,8 +1512,8 @@
 
   <script>
     /* ==================== 版本資訊常數 ==================== */
-    const APP_VERSION = 'v1.2.8';
-    const APP_BUILD_DATE = '2026-12-15 18:01';
+    const APP_VERSION = 'v1.3.0';
+    const APP_BUILD_DATE = '2026-12-15 18:40';
 
     /* ==================== 扁平化 SVG 圖示庫（嚴禁 Emoji） ==================== */
 
@@ -2028,14 +2289,66 @@
       document.getElementById('calc-discount').textContent = `-$${selfRes.discountAmount}`;
       document.getElementById('calc-shipping').textContent = `+$${selfRes.shippingFee}`;
       document.getElementById('calc-final').textContent = `$${selfRes.finalAmount}`;
+
+      const totalQty = mySelections.reduce((acc, s) => acc + s.qty, 0);
+      const stickyQtyEl = document.getElementById('sticky-qty-label');
+      const stickyFinalEl = document.getElementById('sticky-final-label');
+      if (stickyQtyEl) {
+        stickyQtyEl.textContent = totalQty > 0 ? `已選 ${totalQty} 件（含運費/優惠分攤）` : '尚未選購商品';
+      }
+      if (stickyFinalEl) {
+        stickyFinalEl.textContent = `預估 $${selfRes.finalAmount}`;
+      }
     }
 
     function renderMemberOrdersTable(orders, isClosed) {
       document.getElementById('orders-count').textContent = orders.length;
       const tbody = document.getElementById('member-orders-tbody');
+      const mobileList = document.getElementById('member-orders-mobile-list');
       if (orders.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center; padding:18px;">目前還沒有人跟單，快來搶頭香！</td></tr>';
+        if (mobileList) mobileList.innerHTML = '<div class="muted" style="text-align:center; padding:18px;">目前還沒有人跟單，快來搶頭香！</div>';
         return;
+      }
+
+      if (mobileList) {
+        mobileList.innerHTML = orders.map(o => {
+          const isCancelled = Number(o.subtotal || 0) <= 0 && (!o.selections || o.selections.length === 0);
+          const itemsText = isCancelled
+            ? '<span class="muted">（已取消跟單）</span>'
+            : (o.selections || []).map(s => `${escapeHtml(s.name)} × ${s.qty}`).join('、');
+          const statusBadge = {
+            paid: '<span class="badge badge-paid">已收款</span>',
+            pending_check: '<span class="badge badge-pending">待核對</span>',
+            unpaid: '<span class="badge badge-unpaid">未付款</span>'
+          }[o.paymentStatus || 'unpaid'];
+          return `
+            <div class="order-mobile-card">
+              <div class="order-mobile-header">
+                <div>
+                  <strong style="font-size:15px;">${escapeHtml(o.memberName)}</strong>
+                  ${o.contact ? `<div class="muted" style="font-size:12px;">${escapeHtml(o.contact)}</div>` : ''}
+                </div>
+                <div style="text-align:right;">
+                  ${statusBadge}
+                  <div style="font-size:16px; font-weight:700; color:var(--accent); margin-top:2px;">$${o.finalAmount}</div>
+                </div>
+              </div>
+              <div style="font-size:13.5px;">${itemsText}</div>
+              <div class="muted" style="font-size:12px;">
+                小計 $${o.subtotal} ｜ 折抵 -$${o.discountAmount} ｜ 運費 +$${o.shippingFee}
+                ${o.paymentLast5 ? ` ｜ 末五碼：<code>${escapeHtml(o.paymentLast5)}</code>` : ''}
+                ${o.lockedSnapshot && o.lockedSnapshot.locked ? ` ｜ ${icon('lock')} 已鎖定` : ''}
+              </div>
+              ${o.note ? `<div class="muted" style="font-size:12px;">備註：${escapeHtml(o.note)}</div>` : ''}
+              ${o.amountChanged ? `<div><span class="badge badge-changed">${icon('alert')} ${escapeHtml(o.amountChangeNote || '金額有異動')}</span></div>` : ''}
+              <div class="order-mobile-actions">
+                ${!isClosed ? `<button class="btn btn-sm" onclick="loadOrderIntoForm('${escapeAttr(o.orderId)}')">${icon('edit')} 修改訂單</button>` : '<div></div>'}
+                ${!isCancelled ? `<button class="btn btn-sm" onclick="openReportModal('${escapeAttr(o.orderId)}')">${icon('card')} 回報末五碼</button>` : '<div></div>'}
+              </div>
+            </div>
+          `;
+        }).join('');
       }
 
       tbody.innerHTML = orders.map(o => {
@@ -2444,10 +2757,22 @@
     }
 
     /* ==================== 開團者管理後台 ==================== */
+    function toggleMobileUtility() {
+      const bar = document.getElementById('utility-actions-bar');
+      if (bar) bar.classList.toggle('mobile-collapsed');
+    }
+
+    function scrollToOrderForm() {
+      const el = document.getElementById('order-form-section');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+
     function switchMainTab(tab) {
       const isMember = tab === 'member';
       document.getElementById('view-member').classList.toggle('hidden', !isMember);
       document.getElementById('view-admin').classList.toggle('hidden', isMember);
+      const stickyBar = document.getElementById('mobile-sticky-bar');
+      if (stickyBar) stickyBar.classList.toggle('hidden', !isMember);
       document.getElementById('tab-member-btn').classList.toggle('btn-primary', isMember);
       document.getElementById('tab-admin-btn').classList.toggle('btn-primary', !isMember);
       if (!isMember && state.adminUnlocked) {
@@ -2892,9 +3217,49 @@
       }
 
       const tbody = document.getElementById('admin-orders-tbody');
+      const mobileAdminList = document.getElementById('admin-orders-mobile-list');
       if (orders.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center; padding:16px;">此篩選條件下無訂單紀錄</td></tr>';
+        if (mobileAdminList) mobileAdminList.innerHTML = '<div class="muted" style="text-align:center; padding:16px;">此篩選條件下無訂單紀錄</div>';
         return;
+      }
+
+      if (mobileAdminList) {
+        mobileAdminList.innerHTML = orders.map(o => {
+          const itemsText = (o.selections || []).map(s => `${escapeHtml(s.name)} × ${s.qty}`).join('、') || '<span class="muted">（已取消）</span>';
+          return `
+            <div class="order-mobile-card">
+              <div class="order-mobile-header">
+                <div>
+                  <strong style="font-size:15px;">${escapeHtml(o.memberName)}</strong>
+                  <div class="muted" style="font-size:12px;">${escapeHtml(o.contact || '')}</div>
+                </div>
+                <div style="text-align:right;">
+                  <strong style="font-size:16px; color:var(--accent);">$${o.finalAmount}</strong>
+                  <div style="font-size:12px;">末五碼：<code>${escapeHtml(o.paymentLast5 || '未填')}</code></div>
+                </div>
+              </div>
+              <div style="font-size:13.5px;">${itemsText}</div>
+              <div class="muted" style="font-size:12px;">小計 $${o.subtotal} ｜ 折抵 -$${o.discountAmount} ｜ 運費 +$${o.shippingFee}</div>
+              ${o.note ? `<div class="muted" style="font-size:12px;">備註：${escapeHtml(o.note)}</div>` : ''}
+              ${o.amountChanged ? `
+                <div>
+                  <span class="badge badge-changed">${icon('alert')} ${escapeHtml(o.amountChangeNote || '金額有異動')}</span>
+                  <button class="btn btn-sm" style="margin-top:4px;" onclick="adminUpdateOrder('${escapeAttr(o.orderId)}', { clearAmountChanged: true })">解除異動標示</button>
+                </div>
+              ` : ''}
+              <div style="display:grid; grid-template-columns: 1fr auto auto; gap:6px; align-items:center; margin-top:4px;">
+                <select style="padding:6px 8px; font-size:14px;" onchange="adminUpdateOrder('${escapeAttr(o.orderId)}', { paymentStatus: this.value })">
+                  <option value="unpaid" ${o.paymentStatus === 'unpaid' ? 'selected' : ''}>未付款</option>
+                  <option value="pending_check" ${o.paymentStatus === 'pending_check' ? 'selected' : ''}>待核對</option>
+                  <option value="paid" ${o.paymentStatus === 'paid' ? 'selected' : ''}>已收款</option>
+                </select>
+                <button class="btn btn-sm" onclick="manualAdjustAmount('${escapeAttr(o.orderId)}', ${o.finalAmount})">微調</button>
+                <button class="btn btn-danger btn-sm" onclick="adminDeleteOrder('${escapeAttr(o.orderId)}')">刪除</button>
+              </div>
+            </div>
+          `;
+        }).join('');
       }
 
       tbody.innerHTML = orders.map(o => {
