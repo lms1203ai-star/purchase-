@@ -8,37 +8,35 @@
     :root {
       --bg-paper: #FAF7F2;
       --bg-card: #FFFFFF;
-      --bg-soft: #F3EEE6;
-      --ink-main: #2F2C28;
-      --ink-muted: #6E685F;
-      --ink-light: #968E83;
-      --border-soft: #E2DBD0;
-      --border-sketch: #C7BEB0;
+      --bg-soft: #F3EFE8;
+      --ink-main: #2E2B27;
+      --ink-muted: #6A645B;
+      --ink-light: #938B7F;
+      --border-soft: #E5DFD5;
+      --border-sketch: #C9C0B2;
       --accent: #5B7A63;
-      --accent-soft: #EBF1EC;
+      --accent-soft: #ECF2ED;
       --accent-hover: #4A6551;
       --warn: #B86B4B;
-      --warn-soft: #FBF0EC;
+      --warn-soft: #FBF1EC;
       --danger: #B34B4B;
-      --danger-soft: #FCEEEE;
+      --danger-soft: #FCEFEF;
       --ok: #4A7856;
       --ok-soft: #EAF4EC;
-      --shadow-card: 0 4px 18px rgba(47, 44, 40, 0.05);
-      --radius-lg: 18px;
-      --radius-md: 12px;
-      --radius-sm: 8px;
+      --shadow-card: 0 6px 22px rgba(46, 43, 39, 0.045);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 9px;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
       background-color: var(--bg-paper);
       color: var(--ink-main);
-      line-height: 1.6;
+      line-height: 1.65;
       position: relative;
       min-height: 100vh;
       overflow-x: hidden;
@@ -66,22 +64,22 @@
     .sketch-bg-overlay {
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(250, 247, 242, 0.45) 0%, rgba(250, 247, 242, 0.92) 45%, rgba(250, 247, 242, 0.98) 100%);
+      background: linear-gradient(180deg, rgba(250, 247, 242, 0.52) 0%, rgba(250, 247, 242, 0.94) 45%, rgba(250, 247, 242, 0.99) 100%);
     }
 
     .sketch-svg-decor {
       position: absolute;
       width: 100%;
       height: 100%;
-      opacity: 0.55;
+      opacity: 0.5;
     }
 
     .app-shell {
       position: relative;
       z-index: 1;
-      max-width: 1040px;
+      max-width: 980px;
       margin: 0 auto;
-      padding: 16px 16px 72px;
+      padding: 22px 18px 80px;
     }
 
     /* 頂部模式橫幅 */
@@ -91,13 +89,12 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 16px;
+      padding: 11px 16px;
       border-radius: var(--radius-md);
-      margin-bottom: 14px;
+      margin-bottom: 16px;
       font-size: 13px;
       border: 1.5px dashed var(--border-sketch);
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(4px);
+      background: rgba(255, 255, 255, 0.9);
     }
 
     .mode-banner.is-local {
@@ -115,7 +112,7 @@
     .mode-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       font-weight: 700;
     }
 
@@ -134,7 +131,6 @@
       gap: 8px;
     }
 
-    /* 按鈕與輸入元件 */
     button, .btn {
       font-family: inherit;
       font-size: 13.5px;
@@ -143,7 +139,7 @@
       border: 1.5px solid var(--border-sketch);
       background: var(--bg-card);
       color: var(--ink-main);
-      padding: 7px 13px;
+      padding: 7px 14px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -187,7 +183,7 @@
     }
 
     .btn-sm {
-      padding: 5px 10px;
+      padding: 5px 11px;
       font-size: 12.5px;
     }
 
@@ -205,7 +201,7 @@
       background: #FFFFFF;
       border: 1.5px solid var(--border-soft);
       border-radius: var(--radius-sm);
-      padding: 8px 11px;
+      padding: 9px 12px;
       transition: border-color 0.18s ease;
     }
 
@@ -228,14 +224,14 @@
       margin-top: 4px;
     }
 
-    /* 卡片與日式手繪邊框感 */
+    /* 溫潤留白卡片 */
     .card {
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.96);
       border: 1.5px solid var(--border-soft);
       border-radius: var(--radius-lg);
-      padding: 20px;
+      padding: 24px;
       box-shadow: var(--shadow-card);
-      margin-bottom: 18px;
+      margin-bottom: 22px;
     }
 
     .card-header {
@@ -244,13 +240,13 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 14px;
-      padding-bottom: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
       border-bottom: 1.5px dashed var(--border-soft);
     }
 
     .card-title {
-      font-size: 17px;
+      font-size: 17.5px;
       font-weight: 800;
       margin: 0;
       display: flex;
@@ -258,11 +254,8 @@
       gap: 8px;
     }
 
-    /* 頂部主視覺區 */
     .hero-card {
-      position: relative;
-      overflow: hidden;
-      background: linear-gradient(135deg, rgba(255,255,255,0.96) 0%, rgba(248,244,237,0.94) 100%);
+      background: linear-gradient(135deg, rgba(255,255,255,0.97) 0%, rgba(248,244,238,0.95) 100%);
       border: 1.5px solid var(--border-sketch);
     }
 
@@ -271,7 +264,7 @@
       flex-wrap: wrap;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 14px;
+      gap: 16px;
     }
 
     .brand-tag {
@@ -282,7 +275,7 @@
       font-weight: 700;
       color: var(--accent);
       background: var(--accent-soft);
-      padding: 4px 10px;
+      padding: 4px 11px;
       border-radius: 999px;
       margin-bottom: 8px;
     }
@@ -297,7 +290,7 @@
     .group-meta {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px 16px;
+      gap: 10px 18px;
       font-size: 13px;
       color: var(--ink-muted);
     }
@@ -306,7 +299,7 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 4px 11px;
+      padding: 4px 12px;
       border-radius: 999px;
       font-size: 12.5px;
       font-weight: 700;
@@ -317,8 +310,8 @@
     .status-archived { background: var(--bg-soft); color: var(--ink-muted); }
 
     .group-desc-box {
-      margin-top: 14px;
-      padding: 12px 14px;
+      margin-top: 16px;
+      padding: 14px 16px;
       background: var(--bg-paper);
       border-radius: var(--radius-md);
       border-left: 3.5px solid var(--accent);
@@ -326,10 +319,9 @@
       white-space: pre-line;
     }
 
-    /* 成團進度條 */
     .progress-box {
       margin-top: 16px;
-      padding: 14px;
+      padding: 15px 16px;
       background: #FFFFFF;
       border: 1.5px solid var(--border-soft);
       border-radius: var(--radius-md);
@@ -362,15 +354,15 @@
     .rule-chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
+      gap: 7px;
+      margin-top: 12px;
     }
 
     .rule-chip {
       font-size: 12px;
       color: var(--ink-muted);
       background: var(--bg-soft);
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
     }
 
@@ -378,15 +370,15 @@
     .main-tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 16px;
+      gap: 9px;
+      margin-bottom: 18px;
     }
 
     .tab-btn {
       padding: 9px 16px;
       border-radius: 999px;
       font-size: 14px;
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.9);
     }
 
     .tab-btn.active {
@@ -400,8 +392,8 @@
       background: var(--bg-soft);
       border: 1.5px dashed var(--border-sketch);
       border-radius: var(--radius-md);
-      padding: 12px 15px;
-      margin-bottom: 18px;
+      padding: 13px 16px;
+      margin-bottom: 20px;
     }
 
     .guide-header {
@@ -416,13 +408,13 @@
     .guide-steps {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 10px;
+      gap: 12px;
       margin-top: 12px;
     }
 
     .guide-step {
       background: #FFFFFF;
-      padding: 10px 12px;
+      padding: 12px 14px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border-soft);
       font-size: 12.5px;
@@ -431,15 +423,15 @@
     .guide-step strong {
       display: block;
       color: var(--accent);
-      margin-bottom: 3px;
+      margin-bottom: 4px;
     }
 
-    /* 商品網格與卡片 */
+    /* 商品卡片 */
     .items-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
     }
 
     .item-card {
@@ -449,7 +441,7 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: border-color 0.2s ease, transform 0.2s ease;
+      transition: border-color 0.2s ease;
     }
 
     .item-card.selected {
@@ -459,13 +451,12 @@
 
     .item-thumb-wrap {
       width: 100%;
-      height: 155px;
+      height: 156px;
       background: var(--bg-soft);
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      position: relative;
       border-bottom: 1px solid var(--border-soft);
     }
 
@@ -483,7 +474,7 @@
     }
 
     .item-body {
-      padding: 13px;
+      padding: 14px;
       flex: 1;
       display: flex;
       flex-direction: column;
@@ -492,9 +483,9 @@
     }
 
     .item-name {
-      font-size: 15px;
+      font-size: 15.5px;
       font-weight: 800;
-      margin: 0 0 3px;
+      margin: 0 0 4px;
     }
 
     .item-spec {
@@ -511,7 +502,7 @@
     }
 
     .item-price {
-      font-size: 17px;
+      font-size: 17.5px;
       font-weight: 800;
       color: var(--accent);
     }
@@ -542,13 +533,12 @@
       font-size: 14px;
     }
 
-    /* 即時試算摘要框 */
     .calc-preview-box {
       background: var(--bg-paper);
       border: 1.5px solid var(--border-sketch);
       border-radius: var(--radius-md);
-      padding: 15px;
-      margin-top: 14px;
+      padding: 16px;
+      margin-top: 16px;
     }
 
     .calc-row {
@@ -561,20 +551,18 @@
     .calc-row.total {
       border-top: 1.5px dashed var(--border-sketch);
       margin-top: 6px;
-      padding-top: 8px;
+      padding-top: 9px;
       font-size: 16.5px;
       font-weight: 800;
       color: var(--accent);
     }
 
-    /* 表單雙欄 */
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
+      gap: 14px;
     }
 
-    /* 提示訊息 */
     .toast-area {
       position: fixed;
       bottom: 18px;
@@ -593,18 +581,11 @@
       color: #FFFFFF;
       font-size: 13.5px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.16);
-      animation: slideUp 0.2s ease;
     }
 
     .toast.error { background: var(--danger); }
     .toast.success { background: var(--ok); }
 
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* 狀態徽章 */
     .badge {
       display: inline-flex;
       align-items: center;
@@ -620,19 +601,18 @@
     .badge-paid { background: var(--ok-soft); color: var(--ok); }
     .badge-changed { background: var(--danger-soft); color: var(--danger); border: 1px solid #E5B4B4; }
 
-    /* Dashboard KPI 卡片 */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
 
     .kpi-card {
       background: var(--bg-paper);
       border: 1.5px solid var(--border-soft);
       border-radius: var(--radius-md);
-      padding: 13px 15px;
+      padding: 14px 16px;
     }
 
     .kpi-label {
@@ -653,16 +633,15 @@
       margin-top: 2px;
     }
 
-    /* 篩選膠囊 */
     .filter-pills {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 12px;
+      gap: 7px;
+      margin-bottom: 14px;
     }
 
     .pill-btn {
-      padding: 5px 11px;
+      padding: 6px 12px;
       border-radius: 999px;
       font-size: 12.5px;
       background: var(--bg-paper);
@@ -674,7 +653,6 @@
       color: #FFFFFF;
     }
 
-    /* 響應式表格與手機卡片 */
     .table-wrap {
       overflow-x: auto;
       border: 1px solid var(--border-soft);
@@ -689,7 +667,7 @@
     }
 
     th, td {
-      padding: 10px 11px;
+      padding: 11px 12px;
       text-align: left;
       border-bottom: 1px solid var(--border-soft);
       vertical-align: top;
@@ -710,7 +688,7 @@
     .m-order-card {
       border: 1.5px solid var(--border-soft);
       border-radius: var(--radius-md);
-      padding: 12px;
+      padding: 13px;
       background: #FFFFFF;
     }
 
@@ -718,13 +696,13 @@
       .desktop-table { display: none; }
       .mobile-cards { display: flex; }
       .group-title { font-size: 20px; }
+      .card { padding: 18px; }
     }
 
-    /* 留言與投票 */
     .poll-card, .msg-item {
       border: 1px solid var(--border-soft);
       border-radius: var(--radius-md);
-      padding: 12px 14px;
+      padding: 13px 15px;
       background: #FFFFFF;
       margin-bottom: 10px;
     }
@@ -753,18 +731,16 @@
       z-index: 1;
     }
 
-    /* 後台商品編輯列 */
     .admin-item-row {
       border: 1.5px dashed var(--border-sketch);
       border-radius: var(--radius-md);
-      padding: 12px;
-      margin-bottom: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
       background: var(--bg-paper);
     }
 
     .hidden { display: none !important; }
 
-    /* Modal 彈窗 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -781,7 +757,7 @@
       border-radius: var(--radius-lg);
       max-width: 520px;
       width: 100%;
-      padding: 20px;
+      padding: 22px;
       border: 1.5px solid var(--border-sketch);
       box-shadow: 0 12px 32px rgba(0,0,0,0.18);
       max-height: 90vh;
@@ -790,18 +766,14 @@
   </style>
 </head>
 <body>
-  <!-- 日式手繪氛圍背景圖層 -->
   <div class="sketch-bg-layer" aria-hidden="true">
     <div id="customBgLayer" class="sketch-bg-custom"></div>
     <svg class="sketch-svg-decor" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <!-- 手繪風左上植物枝葉 -->
       <path d="M-10 130 C 70 115, 135 65, 185 10" stroke="#C8C0B2" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="4 3"/>
       <path d="M68 106 C 62 82, 82 64, 102 74 C 95 94, 78 104, 68 106 Z" stroke="#B9C5B9" stroke-width="1.4" fill="#EBF1EC" fill-opacity="0.55"/>
       <path d="M118 76 C 115 52, 136 38, 152 48 C 144 68, 128 74, 118 76 Z" stroke="#B9C5B9" stroke-width="1.4" fill="#EBF1EC" fill-opacity="0.45"/>
-      <!-- 手繪風右上器皿與點線 -->
       <circle cx="1335" cy="95" r="46" stroke="#D7CFC2" stroke-width="1.4" stroke-dasharray="5 5"/>
       <path d="M1265 170 Q 1320 155 1390 175" stroke="#CFC6B8" stroke-width="1.5" stroke-linecap="round"/>
-      <!-- 手繪風左下小波紋 -->
       <path d="M35 810 Q 85 795 135 810 T 235 810" stroke="#D4CCC0" stroke-width="1.4" fill="none"/>
       <path d="M45 828 Q 95 813 145 828 T 245 828" stroke="#DFD7CB" stroke-width="1.2" fill="none"/>
     </svg>
@@ -809,7 +781,6 @@
   </div>
 
   <div class="app-shell">
-    <!-- 頂部連線狀態與資料模式橫幅 -->
     <div id="modeBanner" class="mode-banner is-local">
       <div class="mode-badge">
         <span class="dot"></span>
@@ -822,16 +793,14 @@
       </div>
     </div>
 
-    <!-- 本機測試模式快捷工具條 -->
     <div id="localTestTools" class="mode-banner" style="background:#FFFFFF;border-style:solid;">
       <span style="font-size:12.5px;color:var(--ink-muted);">測試小幫手：可隨時切換範例資料或清空測試邊界條件</span>
-      <div class="toolbar-actions">
+      <div class="toolbar-actions" style="gap:14px;">
         <button type="button" class="btn-sm" onclick="resetDemoData(true)">還原預設範例資料</button>
-        <button type="button" class="btn-sm btn-warn" onclick="resetDemoData(false)">一鍵清空為空白測試</button>
+        <button type="button" class="btn-sm btn-warn" onclick="resetDemoData(false)" title="清空目前本機測試資料">一鍵清空為空白測試</button>
       </div>
     </div>
 
-    <!-- 團購活動選擇與主視覺資訊卡 -->
     <section class="card hero-card">
       <div class="hero-top-row">
         <div style="flex:1;min-width:250px;">
@@ -854,7 +823,6 @@
 
       <div id="heroDesc" class="group-desc-box"></div>
 
-      <!-- 成團進度條與計費規則摘要 -->
       <div class="progress-box">
         <div class="progress-labels">
           <span><strong id="progressSummaryText">目前累計：0 件 / $0</strong></span>
@@ -867,7 +835,6 @@
       </div>
     </section>
 
-    <!-- 主分頁導覽列 -->
     <nav class="main-tabs" role="tablist">
       <button type="button" class="tab-btn active" data-tab="order" onclick="switchMainTab('order')">1. 我要跟單 / 修改訂單</button>
       <button type="button" class="tab-btn" data-tab="list" onclick="switchMainTab('list')">2. 團員名單與繳款回報 (<span id="tabOrderCount">0</span>)</button>
@@ -877,7 +844,6 @@
 
     <!-- ==================== TAB 1：團員自助跟單 ==================== -->
     <section id="tab-order" class="tab-panel">
-      <!-- 三步驟圖解說明（可收合） -->
       <div class="guide-bar">
         <div class="guide-header" onclick="toggleGuide()">
           <span>新手跟單三步驟說明（點此展開／收合）</span>
@@ -917,7 +883,6 @@
 
         <div id="itemsGrid" class="items-grid"></div>
 
-        <!-- 訂購人資料與即時試算 -->
         <div class="card-header" style="margin-top:8px;">
           <h2 class="card-title">填寫跟單資料與即時試算</h2>
           <span id="editingOrderBadge" class="badge badge-pending hidden">正在修改既有訂單</span>
@@ -943,7 +908,6 @@
           <input type="text" id="inputOrderNote" placeholder="例如：與阿華一起面交、希望週五取貨" />
         </div>
 
-        <!-- 即時試算預覽區 -->
         <div class="calc-preview-box">
           <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:var(--ink-muted);">您的即時金額試算預覽（會隨全團成團進度動態更新）</div>
           <div class="calc-row">
@@ -979,7 +943,7 @@
           <h2 class="card-title">目前全團跟單明細與繳款回報</h2>
           <input type="text" id="memberSearchInput" style="max-width:220px;" placeholder="搜尋團員暱稱或品項..." oninput="renderPublicOrderList()" />
         </div>
-        <p class="field-hint" style="margin-bottom:12px;">
+        <p class="field-hint" style="margin-bottom:14px;">
           提示：匯款完成後，請在自己的訂單旁輸入「帳號末五碼」並點擊回報；若於結單前修改商品數量導致金額變動，系統會自動標示「金額有異動」提醒開團者重新核對。
         </p>
         <div id="publicOrdersContainer"></div>
@@ -989,7 +953,6 @@
     <!-- ==================== TAB 3：許願投票與留言板 ==================== -->
     <section id="tab-interact" class="tab-panel hidden">
       <div class="form-grid" style="align-items:start;">
-        <!-- 投票區 -->
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">口味 / 下一團許願投票</h2>
@@ -997,7 +960,6 @@
           <div id="pollsContainer"></div>
         </div>
 
-        <!-- 留言板 -->
         <div class="card">
           <div class="card-header">
             <h2 class="card-title">團購討論與提問留言板</h2>
@@ -1024,7 +986,6 @@
 
     <!-- ==================== TAB 4：開團者管理與統計 Dashboard ==================== -->
     <section id="tab-admin" class="tab-panel hidden">
-      <!-- 未解鎖密碼門檻 -->
       <div id="adminLockBox" class="card" style="max-width:460px;margin:20px auto;text-align:center;">
         <h2 class="card-title" style="justify-content:center;">開團者管理後台驗證</h2>
         <p style="font-size:13.5px;color:var(--ink-muted);">請輸入管理密碼以解鎖對帳管理、統計 Dashboard、結單鎖定與開團設定（本機或首次預設密碼為 <code>admin123</code>）。</p>
@@ -1034,27 +995,25 @@
         <button type="button" id="btnVerifyAdmin" class="btn-primary" style="width:100%;" onclick="verifyAdminLogin()">解鎖管理後台</button>
       </div>
 
-      <!-- 已解鎖管理區 -->
       <div id="adminWorkspace" class="hidden">
-        <!-- 後台頂部控制列 -->
-        <div class="card" style="padding:14px 18px;">
+        <!-- 扁平化後台操作列 -->
+        <div class="card" style="padding:15px 20px;">
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-              <button type="button" class="pill-btn active" data-subtab="dashboard" onclick="switchAdminSubTab('dashboard')">統計分析 Dashboard & 對帳</button>
-              <button type="button" class="pill-btn" data-subtab="editor" onclick="switchAdminSubTab('editor')">建立 / 編輯團購與商品</button>
+              <button type="button" class="pill-btn active" data-subtab="dashboard" onclick="switchAdminSubTab('dashboard')">統計分析 & 對帳</button>
+              <button type="button" class="pill-btn" data-subtab="editor" onclick="switchAdminSubTab('editor')">開團 / 編輯商品</button>
               <button type="button" class="pill-btn" data-subtab="polls" onclick="switchAdminSubTab('polls')">發起投票</button>
-              <button type="button" class="pill-btn" data-subtab="export" onclick="switchAdminSubTab('export')">備份還原與報表匯出</button>
+              <button type="button" class="pill-btn" data-subtab="export" onclick="switchAdminSubTab('export')">備份還原 & 匯出</button>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
               <button type="button" id="btnToggleGroupStatus" class="btn-sm btn-warn" onclick="toggleCurrentGroupStatus()">一鍵結單並鎖定金額</button>
-              <button type="button" class="btn-sm" onclick="logoutAdmin()">鎖定離開後台</button>
+              <button type="button" class="btn-sm" onclick="logoutAdmin()">鎖定離開</button>
             </div>
           </div>
         </div>
 
-        <!-- 子分頁 A：統計分析 Dashboard & 對帳 -->
+        <!-- 子分頁 A：統計分析 Dashboard & 對帳（扁平直覺呈現） -->
         <div id="admin-sub-dashboard" class="admin-subpanel">
-          <!-- 4 格精簡 KPI 總覽卡片 -->
           <div class="kpi-grid" id="dashboardKpiGrid"></div>
 
           <div class="card">
@@ -1063,20 +1022,18 @@
               <div style="display:flex;flex-wrap:wrap;gap:6px;">
                 <button type="button" class="pill-btn active" data-view="by_person" onclick="switchStatsView('by_person')">依人分析（對帳 / 催繳）</button>
                 <button type="button" class="pill-btn" data-view="by_item" onclick="switchStatsView('by_item')">依品項分析（備貨 / 下單）</button>
-                <button type="button" class="pill-btn" data-view="cross_group" onclick="switchStatsView('cross_group')">跨團累積彙總（按需載入）</button>
+                <button type="button" class="pill-btn" data-view="cross_group" onclick="switchStatsView('cross_group')">跨團累積彙總</button>
               </div>
             </div>
 
-            <!-- 情境化一鍵複製工具列 -->
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:var(--bg-paper);border-radius:var(--radius-md);margin-bottom:14px;">
-              <span style="font-size:12.5px;font-weight:700;color:var(--ink-muted);">情境化一鍵複製：</span>
-              <button type="button" class="btn-sm" onclick="copyTextTemplate('vendor')">複製廠商下單清單（依品項）</button>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:11px 14px;background:var(--bg-paper);border-radius:var(--radius-md);margin-bottom:16px;">
+              <span style="font-size:12.5px;font-weight:700;color:var(--ink-muted);">一鍵複製輸出：</span>
+              <button type="button" class="btn-sm" onclick="copyTextTemplate('vendor')">複製廠商下單清單</button>
               <button type="button" class="btn-sm" onclick="copyTextTemplate('group_summary')">複製群組對帳摘要</button>
-              <button type="button" class="btn-sm btn-warn" onclick="copyTextTemplate('remind_unpaid')">複製未付款 / 異動催繳清單</button>
-              <button type="button" class="btn-sm" onclick="exportSingleGroupCsv()">下載本團 CSV 明細</button>
+              <button type="button" class="btn-sm btn-warn" onclick="copyTextTemplate('remind_unpaid')">複製未付款 / 異動催繳</button>
+              <button type="button" class="btn-sm" onclick="exportSingleGroupCsv()">下載本團 CSV</button>
             </div>
 
-            <!-- 視角 1：依人分析 -->
             <div id="view-by-person">
               <div class="filter-pills">
                 <button type="button" class="pill-btn active" data-pfilter="all" onclick="setPersonFilter('all')">全部名單</button>
@@ -1088,12 +1045,10 @@
               <div id="personStatsContainer"></div>
             </div>
 
-            <!-- 視角 2：依品項分析 -->
             <div id="view-by-item" class="hidden">
               <div id="itemStatsContainer"></div>
             </div>
 
-            <!-- 視角 3：按需跨團彙總 (Lazy Calculation) -->
             <div id="view-cross-group" class="hidden">
               <div id="crossGroupContainer"></div>
             </div>
@@ -1107,7 +1062,7 @@
               <h2 class="card-title" id="editorFormTitle">編輯目前團購設定</h2>
               <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 <button type="button" class="btn-sm" onclick="prepareNewGroupFromScratch()">+ 建立全新空白團購</button>
-                <button type="button" class="btn-sm btn-primary" onclick="cloneCurrentGroupAsNew()">複製本團規則開新團（自動清空舊單）</button>
+                <button type="button" class="btn-sm btn-primary" onclick="cloneCurrentGroupAsNew()">複製本團規則開新團（清空舊單）</button>
               </div>
             </div>
 
@@ -1134,8 +1089,7 @@
               <textarea id="edDescription" rows="3" placeholder="範例：匯款帳號 (012) 1234-5678-9012，匯款後請填寫末五碼，預計下週三中午交貨。"></textarea>
             </div>
 
-            <!-- 優惠、運費與計算順序規則 -->
-            <div class="card-header" style="margin-top:18px;">
+            <div class="card-header" style="margin-top:20px;">
               <h3 class="card-title" style="font-size:15.5px;">優惠折抵、運費分攤與取整規則</h3>
             </div>
 
@@ -1169,7 +1123,7 @@
                 <select id="edDiscountType">
                   <option value="none">無全團優惠</option>
                   <option value="threshold_off">全團滿額現折固定金額</option>
-                  <option value="percent_off">全團享百分比折扣（如輸入 10 代表打 9 折，折 10%）</option>
+                  <option value="percent_off">全團享百分比折扣（如輸入 10 代表折 10%）</option>
                   <option value="fixed_group_off">全團直接折抵固定金額</option>
                 </select>
               </div>
@@ -1190,8 +1144,7 @@
               </div>
             </div>
 
-            <!-- 視覺主題與日式手繪背景圖設定 -->
-            <div class="card-header" style="margin-top:18px;">
+            <div class="card-header" style="margin-top:20px;">
               <h3 class="card-title" style="font-size:15.5px;">日式手繪背景與視覺主題</h3>
             </div>
             <div class="form-grid">
@@ -1215,12 +1168,11 @@
               <div>
                 <label class="field-label">本機上傳手繪背景圖（自動壓縮）</label>
                 <input type="file" accept="image/*" onchange="handleBgImageUpload(this)" />
-                <div class="field-hint">自動縮放至寬度 ≤ 1280px 並壓縮，確保可安全存入雲端</div>
+                <div class="field-hint">自動縮放至寬度 ≤ 1024px 並壓縮，確保可安全存入雲端</div>
               </div>
             </div>
 
-            <!-- 商品清單編輯區 -->
-            <div class="card-header" style="margin-top:18px;">
+            <div class="card-header" style="margin-top:20px;">
               <h3 class="card-title" style="font-size:15.5px;">團購商品清單（支援官網連結與圖片自動壓縮）</h3>
               <button type="button" class="btn-sm btn-primary" onclick="addAdminItemRow()">+ 新增商品品項</button>
             </div>
@@ -1309,7 +1261,6 @@
   <div id="toastArea" class="toast-area"></div>
 
   <script>
-    /* ==================== 全域狀態與預設範例資料 ==================== */
     const STORAGE_KEYS = {
       GAS_URL: 'groupbuy_gas_url_v1',
       LOCAL_DB: 'groupbuy_local_db_v1'
@@ -1320,6 +1271,7 @@
       isCloud: false,
       groups: [],
       orders: [],
+      allOrdersCache: null,
       messages: [],
       polls: [],
       activeGroupId: '',
@@ -1364,30 +1316,9 @@
               accentColor: '#5B7A63'
             },
             items: [
-              {
-                id: 'ITEM_1',
-                name: '低溫烘焙無糖黑豆漿（箱）',
-                spec: '350ml × 12瓶 / 常溫保存',
-                price: 360,
-                officialUrl: 'https://example.com/soymilk',
-                imageUrl: ''
-              },
-              {
-                id: 'ITEM_2',
-                name: '宇治焙茶手工薄燒禮盒',
-                spec: '16入鐵盒裝 / 減糖配方',
-                price: 420,
-                officialUrl: 'https://example.com/hojicha-cookie',
-                imageUrl: ''
-              },
-              {
-                id: 'ITEM_3',
-                name: '北海道十勝紅豆羊羹',
-                spec: '3入組 / 獨立小包裝',
-                price: 280,
-                officialUrl: '',
-                imageUrl: ''
-              }
+              { id: 'ITEM_1', name: '低溫烘焙無糖黑豆漿（箱）', spec: '350ml × 12瓶 / 常溫保存', price: 360, officialUrl: 'https://example.com/soymilk', imageUrl: '' },
+              { id: 'ITEM_2', name: '宇治焙茶手工薄燒禮盒', spec: '16入鐵盒裝 / 減糖配方', price: 420, officialUrl: 'https://example.com/hojicha-cookie', imageUrl: '' },
+              { id: 'ITEM_3', name: '北海道十勝紅豆羊羹', spec: '3入組 / 獨立小包裝', price: 280, officialUrl: '', imageUrl: '' }
             ]
           },
           {
@@ -1517,7 +1448,6 @@
       };
     }
 
-    /* ==================== 初始化與資料同步 ==================== */
     window.addEventListener('DOMContentLoaded', () => {
       initApp();
     });
@@ -1530,7 +1460,7 @@
       }
 
       if (state.gasUrl) {
-        await fetchCloudState(state.activeGroupId);
+        await fetchCloudState(state.activeGroupId, false);
       } else {
         loadLocalState(state.activeGroupId);
       }
@@ -1538,6 +1468,7 @@
 
     function loadLocalState(requestedGroupId) {
       state.isCloud = false;
+      state.allOrdersCache = null;
       let db = null;
       try {
         const raw = localStorage.getItem(STORAGE_KEYS.LOCAL_DB);
@@ -1577,6 +1508,15 @@
     }
 
     function resetDemoData(withSample) {
+      if (!withSample) {
+        const ok = confirm(
+          '【資料清除提醒】「一鍵清空為空白測試」將會清除目前本機測試模式中的所有團購、訂單、留言與投票資料，且無法直接復原。\n\n若您想保留目前測試資料，建議先至「管理後台 → 備份還原 & 匯出」下載 JSON 備份檔。\n\n確定要清空所有本機測試資料嗎？'
+        );
+        if (!ok) {
+          showToast('已取消清空操作，目前資料完整保留');
+          return;
+        }
+      }
       const db = withSample
         ? buildDefaultDemoDb()
         : {
@@ -1618,13 +1558,14 @@
       showToast(withSample ? '已還原預設範例資料' : '已清空為空白測試資料', 'success');
     }
 
-    async function fetchCloudState(requestedGroupId) {
+    async function fetchCloudState(requestedGroupId, includeAllOrders) {
       const btn = document.getElementById('btnRefresh');
       if (btn) btn.disabled = true;
       try {
         const url = new URL(state.gasUrl);
         url.searchParams.set('action', 'getState');
         if (requestedGroupId) url.searchParams.set('groupId', requestedGroupId);
+        if (includeAllOrders) url.searchParams.set('includeAllOrders', 'true');
         url.searchParams.set('_t', String(Date.now()));
 
         const res = await fetch(url.toString(), { method: 'GET' });
@@ -1635,14 +1576,20 @@
         state.groups = data.groups || [];
         state.activeGroupId = data.activeGroupId || (state.groups[0] ? state.groups[0].groupId : '');
         state.orders = data.orders || [];
+        if (Array.isArray(data.allOrders)) {
+          state.allOrdersCache = data.allOrders;
+          state.crossGroupLoaded = true;
+        }
         state.messages = data.messages || [];
         state.polls = data.polls || [];
         state.syncedAt = new Date().toLocaleTimeString('zh-TW', { hour12: false });
 
         renderAll();
+        return data;
       } catch (err) {
         showToast('雲端同步失敗：' + err.message + '（暫時顯示本機模式）', 'error');
         loadLocalState(requestedGroupId);
+        return null;
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -1663,8 +1610,9 @@
 
     async function handleManualRefresh() {
       state.crossGroupLoaded = false;
+      state.allOrdersCache = null;
       if (state.gasUrl) {
-        await fetchCloudState(state.activeGroupId);
+        await fetchCloudState(state.activeGroupId, false);
         showToast('已同步最新全團資料', 'success');
       } else {
         loadLocalState(state.activeGroupId);
@@ -1676,15 +1624,15 @@
       if (!newGroupId || newGroupId === state.activeGroupId) return;
       state.activeGroupId = newGroupId;
       state.crossGroupLoaded = false;
+      state.allOrdersCache = null;
       clearOrderForm();
       if (state.gasUrl) {
-        await fetchCloudState(newGroupId);
+        await fetchCloudState(newGroupId, false);
       } else {
         loadLocalState(newGroupId);
       }
     }
 
-    /* ==================== 核心算錢與分攤引擎（與 Code.gs 完全一致） ==================== */
     function getActiveGroup() {
       return state.groups.find(g => g.groupId === state.activeGroupId) || null;
     }
@@ -1726,12 +1674,7 @@
           subtotal += q * p;
           totalQty += q;
         });
-        return {
-          raw: o,
-          subtotal,
-          totalQty,
-          hasActive: subtotal > 0 || totalQty > 0
-        };
+        return { raw: o, subtotal, totalQty, hasActive: subtotal > 0 || totalQty > 0 };
       });
 
       const groupSubtotal = parsed.reduce((acc, p) => acc + p.subtotal, 0);
@@ -1764,14 +1707,11 @@
             finalAmount: Number(p.raw.lockedSnapshot.finalAmount ?? p.raw.finalAmount ?? 0)
           };
         }
-
         if (!p.hasActive) {
           return { ...p.raw, subtotal: 0, discountAmount: 0, shippingFee: 0, finalAmount: 0 };
         }
-
         const discShare = groupSubtotal > 0 ? (p.subtotal / groupSubtotal) * groupDiscount : 0;
         const netSub = Math.max(0, p.subtotal - discShare);
-
         let shipShare = 0;
         if (effectiveShipping > 0) {
           if (splitMode === 'per_head') {
@@ -1786,18 +1726,12 @@
             shipShare = weightBasis > 0 ? (myWeight / weightBasis) * effectiveShipping : 0;
           }
         }
-
-        const finalSubtotal = applyRound(p.subtotal, roundMode, decimals);
-        const finalDiscount = applyRound(discShare, roundMode, decimals);
-        const finalShipping = applyRound(shipShare, roundMode, decimals);
-        const finalAmount = applyRound(netSub + shipShare, roundMode, decimals);
-
         return {
           ...p.raw,
-          subtotal: finalSubtotal,
-          discountAmount: finalDiscount,
-          shippingFee: finalShipping,
-          finalAmount: finalAmount
+          subtotal: applyRound(p.subtotal, roundMode, decimals),
+          discountAmount: applyRound(discShare, roundMode, decimals),
+          shippingFee: applyRound(shipShare, roundMode, decimals),
+          finalAmount: applyRound(netSub + shipShare, roundMode, decimals)
         };
       });
     }
@@ -1828,7 +1762,6 @@
       });
     }
 
-    /* ==================== 畫面渲染 ==================== */
     function renderAll() {
       const group = getActiveGroup();
       applyThemeAndBg(group);
@@ -1899,7 +1832,6 @@
 
       document.getElementById('heroDesc').textContent = cfg.description || '無額外團購說明。';
 
-      // 成團進度計算
       const activeOrders = state.orders.filter(o => Number(o.subtotal || 0) > 0);
       const totalSub = activeOrders.reduce((s, o) => s + Number(o.subtotal || 0), 0);
       const totalQty = activeOrders.reduce((s, o) => s + (o.selections || []).reduce((q, x) => q + Number(x.qty || 0), 0), 0);
@@ -1910,7 +1842,6 @@
       document.getElementById('progressTargetText').textContent = target > 0 ? `成團目標：$${formatMoney(target)}（已達 ${pct}%）` : '無最低成團門檻';
       document.getElementById('progressFill').style.width = `${pct}%`;
 
-      // 規則標籤
       const chips = [];
       const splitNames = { by_amount: '依金額比例分攤運費', by_qty: '依件數比例分攤運費', per_head: '依人頭均分運費', fixed: '每人固定運費' };
       chips.push(splitNames[cfg.shippingSplitMode] || '依金額比例分攤運費');
@@ -1931,7 +1862,6 @@
       document.getElementById('ruleChips').innerHTML = chips.map(c => `<span class="rule-chip">${escapeHtml(c)}</span>`).join('');
       document.getElementById('tabOrderCount').textContent = String(activeOrders.length);
 
-      // 結單鎖定狀態
       const isClosed = group.status === 'closed' || group.status === 'archived';
       document.getElementById('closedLockNotice').classList.toggle('hidden', !isClosed);
       document.getElementById('btnSubmitOrder').disabled = isClosed;
@@ -2002,12 +1932,7 @@
       const totalQty = selections.reduce((s, x) => s + x.qty, 0);
       const tempId = state.editingOrderId || '__PREVIEW_SELF__';
       const simulatedOrders = state.orders.filter(o => o.orderId !== tempId).map(o => ({ ...o }));
-      simulatedOrders.push({
-        orderId: tempId,
-        groupId: group.groupId,
-        memberName: '預覽試算',
-        selections
-      });
+      simulatedOrders.push({ orderId: tempId, groupId: group.groupId, memberName: '預覽試算', selections });
 
       const computed = computeOrdersBreakdown(group, simulatedOrders);
       const self = computed.find(o => o.orderId === tempId) || { subtotal: 0, discountAmount: 0, shippingFee: 0, finalAmount: 0 };
@@ -2071,7 +1996,6 @@
       updateLiveCalcPreview();
     }
 
-    /* ==================== 送出跟單與補報末五碼 ==================== */
     async function submitMemberOrder(isCancel) {
       const group = getActiveGroup();
       if (!group) return;
@@ -2115,12 +2039,8 @@
 
       try {
         if (state.isCloud && state.gasUrl) {
-          await postCloudAction({
-            action: 'upsertOrder',
-            groupId: group.groupId,
-            order: orderPayload
-          });
-          await fetchCloudState(group.groupId);
+          await postCloudAction({ action: 'upsertOrder', groupId: group.groupId, order: orderPayload });
+          await fetchCloudState(group.groupId, false);
         } else {
           saveLocalDbMutation(db => {
             let existing = db.orders.find(o => o.groupId === group.groupId && (
@@ -2174,7 +2094,6 @@
         clearOrderForm();
         switchMainTab('list');
       } catch (err) {
-        // 失敗時保留表單原本填寫內容
         showToast('送出失敗：' + err.message + '（已為您保留填寫內容，請重試）', 'error');
       } finally {
         btn.disabled = false;
@@ -2196,13 +2115,8 @@
 
       try {
         if (state.isCloud && state.gasUrl) {
-          await postCloudAction({
-            action: 'updatePaymentReport',
-            groupId: group.groupId,
-            orderId,
-            paymentLast5: last5
-          });
-          await fetchCloudState(group.groupId);
+          await postCloudAction({ action: 'updatePaymentReport', groupId: group.groupId, orderId, paymentLast5: last5 });
+          await fetchCloudState(group.groupId, false);
         } else {
           saveLocalDbMutation(db => {
             const o = db.orders.find(x => x.orderId === orderId);
@@ -2330,7 +2244,6 @@
       return html;
     }
 
-    /* ==================== 投票與留言板 ==================== */
     function renderPollsAndMessages() {
       const pollsEl = document.getElementById('pollsContainer');
       if (state.polls.length === 0) {
@@ -2380,7 +2293,7 @@
       try {
         if (state.isCloud && state.gasUrl) {
           await postCloudAction({ action: 'votePoll', pollId, optionIndex });
-          await fetchCloudState(state.activeGroupId);
+          await fetchCloudState(state.activeGroupId, false);
         } else {
           saveLocalDbMutation(db => {
             const p = db.polls.find(x => x.pollId === pollId);
@@ -2418,7 +2331,7 @@
             isAdmin: state.adminUnlocked,
             adminPassword: state.adminPassword
           });
-          await fetchCloudState(group.groupId);
+          await fetchCloudState(group.groupId, false);
         } else {
           saveLocalDbMutation(db => {
             db.messages.push({
@@ -2440,7 +2353,6 @@
       }
     }
 
-    /* ==================== 開團者管理後台與 Dashboard 統計 ==================== */
     async function verifyAdminLogin() {
       const pw = document.getElementById('adminPasswordInput').value;
       if (!pw) {
@@ -2631,7 +2543,7 @@
 
       const summaryMap = {};
       (group.items || []).forEach(it => {
-        summaryMap[it.id] = { itemId: it.id, name: it.name, spec: it.spec || '', price: Number(it.price || 0), qty: 0, amount: 0, buyers: [] };
+        summaryMap[it.id] = { itemId: it.id, name: it.name, spec: it.spec || '', price: Number(it.price || 0), qty: 0, amount: 0, buyerMap: {} };
       });
 
       state.orders.forEach(o => {
@@ -2639,11 +2551,11 @@
           const q = Number(s.qty || 0);
           if (q <= 0) return;
           if (!summaryMap[s.itemId]) {
-            summaryMap[s.itemId] = { itemId: s.itemId, name: s.name, spec: '', price: Number(s.price || 0), qty: 0, amount: 0, buyers: [] };
+            summaryMap[s.itemId] = { itemId: s.itemId, name: s.name, spec: '', price: Number(s.price || 0), qty: 0, amount: 0, buyerMap: {} };
           }
           summaryMap[s.itemId].qty += q;
           summaryMap[s.itemId].amount += q * Number(s.price || summaryMap[s.itemId].price || 0);
-          summaryMap[s.itemId].buyers.push(`${o.memberName} ×${q}`);
+          summaryMap[s.itemId].buyerMap[o.memberName] = (summaryMap[s.itemId].buyerMap[o.memberName] || 0) + q;
         });
       });
 
@@ -2670,13 +2582,14 @@
             <tbody>
               ${list.map(it => {
                 const pct = totalQtyAll > 0 ? Math.round((it.qty / totalQtyAll) * 100) : 0;
+                const buyersList = Object.entries(it.buyerMap).map(([name, q]) => `${name} ×${q}`);
                 return `
                   <tr>
                     <td><strong>${escapeHtml(it.name)}</strong><div style="font-size:12px;color:var(--ink-muted);">${escapeHtml(it.spec)}</div></td>
                     <td>$${formatMoney(it.price)}</td>
                     <td><strong>${it.qty} 件</strong> (${pct}%)</td>
                     <td>$${formatMoney(it.amount)}</td>
-                    <td style="font-size:12.5px;">${it.buyers.length > 0 ? escapeHtml(it.buyers.join('、')) : '<span style="color:var(--ink-light);">尚無人訂購</span>'}</td>
+                    <td style="font-size:12.5px;">${buyersList.length > 0 ? escapeHtml(buyersList.join('、')) : '<span style="color:var(--ink-light);">尚無人訂購</span>'}</td>
                   </tr>
                 `;
               }).join('')}
@@ -2686,23 +2599,27 @@
       `;
     }
 
-    function renderCrossGroupStats() {
+    async function renderCrossGroupStats() {
       const container = document.getElementById('crossGroupContainer');
-      state.crossGroupLoaded = true;
-
-      // 在本機模式可讀取所有團購與所有訂單；雲端模式彙整已載入之團購清單與本團訂單
       let allGroups = state.groups;
-      let allOrders = state.orders;
+      let allOrders = state.allOrdersCache;
+
       if (!state.isCloud) {
         try {
           const db = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOCAL_DB) || '{}');
           if (Array.isArray(db.groups)) allGroups = db.groups;
           if (Array.isArray(db.orders)) allOrders = db.orders;
         } catch (e) {}
+      } else if (!allOrders) {
+        container.innerHTML = '<div style="padding:14px;color:var(--ink-muted);font-size:13px;">正在按需載入跨團歷史訂單彙整...</div>';
+        const data = await fetchCloudState(state.activeGroupId, true);
+        allOrders = (data && Array.isArray(data.allOrders)) ? data.allOrders : state.orders;
       }
 
+      state.crossGroupLoaded = true;
+      const safeOrders = Array.isArray(allOrders) ? allOrders : [];
       const memberAgg = {};
-      allOrders.forEach(o => {
+      safeOrders.forEach(o => {
         if (Number(o.finalAmount || 0) <= 0) return;
         const name = o.memberName || '未命名';
         if (!memberAgg[name]) memberAgg[name] = { name, count: 0, totalAmount: 0, unpaidAmount: 0 };
@@ -2757,7 +2674,7 @@
             paymentStatus: paymentStatus || undefined,
             clearAmountChanged: Boolean(clearAmountChanged)
           });
-          await fetchCloudState(group.groupId);
+          await fetchCloudState(group.groupId, false);
         } else {
           saveLocalDbMutation(db => {
             const o = db.orders.find(x => x.orderId === orderId);
@@ -2789,7 +2706,7 @@
             groupId: group.groupId,
             orderId
           });
-          await fetchCloudState(group.groupId);
+          await fetchCloudState(group.groupId, false);
         } else {
           saveLocalDbMutation(db => {
             db.orders = db.orders.filter(x => x.orderId !== orderId);
@@ -2821,7 +2738,7 @@
             groupId: group.groupId,
             status: nextStatus
           });
-          await fetchCloudState(group.groupId);
+          await fetchCloudState(group.groupId, false);
         } else {
           saveLocalDbMutation(db => {
             const g = db.groups.find(x => x.groupId === group.groupId);
@@ -2843,14 +2760,12 @@
       }
     }
 
-    /* ==================== 開團設定編輯與圖片壓縮上傳 ==================== */
     function populateGroupEditor(group, isClone) {
       if (!group) return;
       const cfg = group.config || {};
       document.getElementById('editMode').value = isClone ? 'create' : 'edit';
       document.getElementById('editorFormTitle').textContent = isClone ? '複製上一團規則建立新團購' : `編輯團購設定（${group.groupId}）`;
       document.getElementById('edTitle').value = isClone ? `${group.title}（新開團）` : (group.title || '');
-      // 複製上一團時強制清空結單時間防呆
       document.getElementById('edDeadline').value = isClone ? '' : (group.deadline || '');
       document.getElementById('edTargetAmount').value = cfg.targetAmount ?? 3000;
       document.getElementById('edDescription').value = cfg.description || '';
@@ -2932,9 +2847,6 @@
       container.appendChild(div);
     }
 
-    /**
-     * HTML5 Canvas 自動等比例縮放與壓縮，確保 Base64 字串安全落在 Google Sheets 50,000 字元上限內
-     */
     function compressImageFile(file, maxWidth, quality) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -3064,7 +2976,7 @@
             });
           }
           if (newAdminPassword) state.adminPassword = newAdminPassword;
-          await fetchCloudState(state.activeGroupId);
+          await fetchCloudState(state.activeGroupId, false);
         } else {
           if (newAdminPassword) {
             localStorage.setItem('groupbuy_local_admin_pw', newAdminPassword);
@@ -3132,7 +3044,7 @@
             question,
             options
           });
-          await fetchCloudState(group.groupId);
+          await fetchCloudState(group.groupId, false);
         } else {
           saveLocalDbMutation(db => {
             const votes = {};
@@ -3157,7 +3069,6 @@
       }
     }
 
-    /* ==================== 情境化一鍵複製與 CSV / JSON 匯出 ==================== */
     function copyTextTemplate(type) {
       const group = getActiveGroup();
       if (!group) return;
@@ -3200,7 +3111,6 @@
 
     function sanitizeCsvCell(val) {
       let str = String(val ?? '');
-      // 防止 CSV 公式注入
       if (/^[=+\-@]/.test(str)) {
         str = "'" + str;
       }
@@ -3224,17 +3134,8 @@
         const itemsText = (o.selections || []).map(s => `${s.name}x${s.qty}`).join(' / ');
         const stMap = { unpaid: '未付款', pending_check: '待核對', paid: '已收款' };
         lines.push([
-          o.memberName,
-          o.contact,
-          itemsText,
-          o.subtotal,
-          o.discountAmount,
-          o.shippingFee,
-          o.finalAmount,
-          o.paymentLast5,
-          stMap[o.paymentStatus] || '未付款',
-          o.amountChangeNote || '',
-          o.note || ''
+          o.memberName, o.contact, itemsText, o.subtotal, o.discountAmount, o.shippingFee,
+          o.finalAmount, o.paymentLast5, stMap[o.paymentStatus] || '未付款', o.amountChangeNote || '', o.note || ''
         ].map(sanitizeCsvCell).join(','));
       });
 
@@ -3244,19 +3145,20 @@
 
       const itemAgg = {};
       (group.items || []).forEach(it => {
-        itemAgg[it.id] = { name: it.name, price: it.price, qty: 0, amount: 0, buyers: [] };
+        itemAgg[it.id] = { name: it.name, price: it.price, qty: 0, amount: 0, buyerMap: {} };
       });
       state.orders.forEach(o => {
         (o.selections || []).forEach(s => {
           if (Number(s.qty || 0) <= 0) return;
-          if (!itemAgg[s.itemId]) itemAgg[s.itemId] = { name: s.name, price: s.price, qty: 0, amount: 0, buyers: [] };
+          if (!itemAgg[s.itemId]) itemAgg[s.itemId] = { name: s.name, price: s.price, qty: 0, amount: 0, buyerMap: {} };
           itemAgg[s.itemId].qty += Number(s.qty);
           itemAgg[s.itemId].amount += Number(s.qty) * Number(s.price || 0);
-          itemAgg[s.itemId].buyers.push(`${o.memberName}x${s.qty}`);
+          itemAgg[s.itemId].buyerMap[o.memberName] = (itemAgg[s.itemId].buyerMap[o.memberName] || 0) + Number(s.qty);
         });
       });
       Object.values(itemAgg).forEach(it => {
-        lines.push([it.name, it.price, it.qty, it.amount, it.buyers.join('、')].map(sanitizeCsvCell).join(','));
+        const buyersStr = Object.entries(it.buyerMap).map(([n, q]) => `${n}x${q}`).join('、');
+        lines.push([it.name, it.price, it.qty, it.amount, buyersStr].map(sanitizeCsvCell).join(','));
       });
 
       const csvContent = '\uFEFF' + lines.join('\r\n');
@@ -3275,7 +3177,7 @@
         payload = {
           exportedAt: new Date().toISOString(),
           groups: state.groups,
-          orders: state.orders,
+          orders: state.allOrdersCache || state.orders,
           messages: state.messages,
           polls: state.polls
         };
@@ -3295,12 +3197,8 @@
         }
 
         if (state.isCloud && state.gasUrl) {
-          await postCloudAction({
-            action: 'importBackup',
-            adminPassword: state.adminPassword,
-            backup: data
-          });
-          await fetchCloudState(data.groups[0].groupId);
+          await postCloudAction({ action: 'importBackup', adminPassword: state.adminPassword, backup: data });
+          await fetchCloudState(data.groups[0].groupId, false);
         } else {
           const normalized = {
             groups: data.groups || [],
@@ -3331,7 +3229,6 @@
       URL.revokeObjectURL(url);
     }
 
-    /* ==================== 雲端連線設定 Modal ==================== */
     function openConnectionModal() {
       document.getElementById('gasUrlInput').value = state.gasUrl || '';
       document.getElementById('connectionModal').classList.remove('hidden');
@@ -3369,7 +3266,7 @@
       if (urlStr) {
         localStorage.setItem(STORAGE_KEYS.GAS_URL, urlStr);
         closeConnectionModal();
-        await fetchCloudState('');
+        await fetchCloudState('', false);
         showToast('已切換至 Google Sheets 雲端同步模式', 'success');
       } else {
         disconnectCloud();
@@ -3384,7 +3281,6 @@
       showToast('已切換回本機展示測試模式');
     }
 
-    /* ==================== 頁籤切換與工具函式 ==================== */
     function switchMainTab(tabName) {
       state.currentMainTab = tabName;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
