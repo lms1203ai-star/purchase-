@@ -62,6 +62,15 @@
 
     .num { font-variant-numeric: tabular-nums; }
     .hidden { display: none !important; }
+    .fi {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      vertical-align: -0.15em;
+      line-height: 1;
+    }
+    .fi svg { width: 100%; height: 100%; display: block; }
 
     /* 日式溫潤手繪背景層 */
     .bg-canvas {
@@ -1161,7 +1170,7 @@
   <!-- 本機展示精簡列（僅未綁定雲端 GAS 時顯示） -->
   <div id="demoRibbon" class="demo-ribbon hidden">
     <div class="demo-ribbon-inner">
-      <span>🧪 <strong>本機展示模式</strong>（含擬真商品圖，不寫入正式表單）</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span data-ico="flask" data-size="14"></span><strong>本機展示模式</strong>（含擬真商品圖，不寫入正式表單）</span>
       <div style="display:flex;gap:6px;flex-shrink:0;">
         <button type="button" class="btn-xs" onclick="openDemoToolsSheet()">展示工具</button>
         <button type="button" class="btn-xs btn-primary" onclick="openConnectionSheet()">連線雲端</button>
@@ -1209,7 +1218,7 @@
       <!-- 團購說明與收款方式（精簡折疊） -->
       <div class="desc-toggle" id="heroDescBox">
         <div class="desc-toggle-head" onclick="toggleHeroDesc()">
-          <span>📌 團購說明、付款方式與取貨資訊</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;"><span data-ico="info" data-size="14"></span>團購說明、付款方式與取貨資訊</span>
           <span id="heroDescToggleIcon" style="font-size:11.5px;color:var(--ink-muted);">展開 ▾</span>
         </div>
         <div id="heroDescBody" class="desc-body hidden"></div>
@@ -1264,7 +1273,7 @@
     <section id="panel-admin" class="main-panel hidden">
       <!-- 未解鎖畫面 -->
       <div id="adminLockView" class="card" style="max-width:440px;margin:12px auto;text-align:center;padding:24px 18px;">
-        <div style="font-size:28px;margin-bottom:6px;">🔐</div>
+        <div style="display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:var(--accent-soft);color:var(--accent);margin-bottom:10px;"><span data-ico="lock" data-size="22"></span></div>
         <h2 class="card-title" style="justify-content:center;margin-bottom:6px;">團主管理後台驗證</h2>
         <p class="field-hint" style="margin-bottom:14px;">
           輸入管理密碼以解鎖 8 階段進度控制、收款領貨對帳、開團精靈與回收桶（本機測試預設密碼：<code>admin123</code>）。
@@ -1279,9 +1288,9 @@
       <div id="adminUnlockedView" class="hidden">
         <div class="card" style="padding:10px 12px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;">
-            <span class="badge badge-accent">👑 團主模式已解鎖</span>
+            <span class="badge badge-accent"><span data-ico="shield" data-size="13"></span>團主模式已解鎖</span>
             <div style="display:flex;gap:6px;">
-              <button type="button" class="btn-xs btn-soft" onclick="copyShareGroupLink()">🔗 複製本團連結</button>
+              <button type="button" class="btn-xs btn-soft" onclick="copyShareGroupLink()"><span data-ico="link" data-size="13"></span>複製本團連結</button>
               <button type="button" class="btn-xs" onclick="handleAdminLogout()">鎖定離開</button>
             </div>
           </div>
@@ -1298,7 +1307,7 @@
           <!-- 8 階段快速推進器 -->
           <div class="card">
             <div class="card-head">
-              <h3 class="card-title" style="font-size:15px;">🚦 8 階段進度控制</h3>
+              <h3 class="card-title" style="font-size:15px;"><span data-ico="steps" data-size="15"></span>8 階段進度控制</h3>
               <button type="button" class="btn-xs btn-primary" id="btnAdvanceStage" onclick="advanceNextStage()">推進下一階段 →</button>
             </div>
             <div class="pills-scroll" id="adminStagePills"></div>
@@ -1315,15 +1324,15 @@
           <!-- 6 大 LINE 懶人模板 -->
           <div class="card">
             <div class="card-head" style="margin-bottom:8px;">
-              <h3 class="card-title" style="font-size:15px;">💬 LINE 群組一鍵複製模板</h3>
+              <h3 class="card-title" style="font-size:15px;"><span data-ico="message" data-size="15"></span>LINE 群組一鍵複製模板</h3>
               <button type="button" class="btn-xs" onclick="exportSingleGroupCsv()">匯出 CSV</button>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              <button type="button" class="btn-xs btn-soft" onclick="openLineTemplateSheet('invite')">📣 開團邀請含連結</button>
-              <button type="button" class="btn-xs" onclick="openLineTemplateSheet('vendor')">📦 廠商下單清單</button>
-              <button type="button" class="btn-xs" onclick="openLineTemplateSheet('group_summary')">📊 群組對帳摘要</button>
-              <button type="button" class="btn-xs btn-warn" onclick="openLineTemplateSheet('remind_unpaid')">⏰ 未付／異動催繳</button>
-              <button type="button" class="btn-xs btn-ok" onclick="openLineTemplateSheet('arrival_pickup')">🎁 到貨領取通知</button>
+              <button type="button" class="btn-xs btn-soft" onclick="openLineTemplateSheet('invite')"><span data-ico="megaphone" data-size="13"></span>開團邀請含連結</button>
+              <button type="button" class="btn-xs" onclick="openLineTemplateSheet('vendor')"><span data-ico="box" data-size="13"></span>廠商下單清單</button>
+              <button type="button" class="btn-xs" onclick="openLineTemplateSheet('group_summary')"><span data-ico="chart" data-size="13"></span>群組對帳摘要</button>
+              <button type="button" class="btn-xs btn-warn" onclick="openLineTemplateSheet('remind_unpaid')"><span data-ico="bell" data-size="13"></span>未付／異動催繳</button>
+              <button type="button" class="btn-xs btn-ok" onclick="openLineTemplateSheet('arrival_pickup')"><span data-ico="gift" data-size="13"></span>到貨領取通知</button>
             </div>
           </div>
 
@@ -1338,11 +1347,11 @@
             <div id="aview-by-person">
               <div class="pills-scroll" id="adminPersonFilterPills">
                 <button type="button" class="pill-chip active" data-apf="all" onclick="setAdminPersonFilter('all')">全部</button>
-                <button type="button" class="pill-chip" data-apf="changed" onclick="setAdminPersonFilter('changed')">⚠ 金額異動</button>
-                <button type="button" class="pill-chip" data-apf="pending_check" onclick="setAdminPersonFilter('pending_check')">⏳ 待核對</button>
-                <button type="button" class="pill-chip" data-apf="unpaid" onclick="setAdminPersonFilter('unpaid')">⬜ 未付款</button>
-                <button type="button" class="pill-chip" data-apf="unpicked" onclick="setAdminPersonFilter('unpicked')">📪 未領取</button>
-                <button type="button" class="pill-chip" data-apf="done_all" onclick="setAdminPersonFilter('done_all')">✅ 已付已領</button>
+                <button type="button" class="pill-chip" data-apf="changed" onclick="setAdminPersonFilter('changed')"><span data-ico="alert" data-size="12"></span>金額異動</button>
+                <button type="button" class="pill-chip" data-apf="pending_check" onclick="setAdminPersonFilter('pending_check')"><span data-ico="clock" data-size="12"></span>待核對</button>
+                <button type="button" class="pill-chip" data-apf="unpaid" onclick="setAdminPersonFilter('unpaid')"><span data-ico="circle" data-size="12"></span>未付款</button>
+                <button type="button" class="pill-chip" data-apf="unpicked" onclick="setAdminPersonFilter('unpicked')"><span data-ico="inbox" data-size="12"></span>未領取</button>
+                <button type="button" class="pill-chip" data-apf="done_all" onclick="setAdminPersonFilter('done_all')"><span data-ico="checkCircle" data-size="12"></span>已付已領</button>
               </div>
               <div id="adminPersonList"></div>
             </div>
@@ -1364,14 +1373,14 @@
               <h3 class="card-title" id="editorHeading">編輯目前團購</h3>
               <div style="display:flex;flex-wrap:wrap;gap:6px;">
                 <button type="button" class="btn-xs" onclick="startNewGroupEditor(false)">+ 開全新團</button>
-                <button type="button" class="btn-xs btn-soft" onclick="startNewGroupEditor(true)">📋 複製本團開新團</button>
+                <button type="button" class="btn-xs btn-soft" onclick="startNewGroupEditor(true)"><span data-ico="copy" data-size="13"></span>複製本團開新團</button>
               </div>
             </div>
             <input type="hidden" id="edMode" value="edit" />
 
             <!-- 品牌與跑馬燈 -->
             <div style="padding:11px;background:var(--bg-paper);border-radius:var(--radius-md);margin-bottom:14px;border:1px solid var(--border-hair);">
-              <div style="font-size:13px;font-weight:800;margin-bottom:8px;">🏪 品牌名稱與自訂跑馬燈公告</div>
+              <div style="font-size:13px;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:6px;"><span data-ico="store" data-size="14"></span>品牌名稱與自訂跑馬燈公告</div>
               <div class="grid-2 stack-sm">
                 <div class="field">
                   <label class="field-label">小舖品牌標題</label>
@@ -1413,7 +1422,7 @@
 
             <!-- 成團達標與自動結單 -->
             <div style="padding:12px;background:var(--bg-paper);border-radius:var(--radius-md);margin-bottom:14px;border:1px solid var(--border-hair);">
-              <div style="font-size:13.5px;font-weight:800;margin-bottom:8px;">🎯 成團達標與自動結單設定</div>
+              <div style="font-size:13.5px;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:6px;"><span data-ico="target" data-size="14"></span>成團達標與自動結單設定</div>
               <div class="grid-2 stack-sm">
                 <div class="field">
                   <label class="field-label">成團門檻類型</label>
@@ -1449,7 +1458,7 @@
 
             <!-- 優惠、運費、取整與即時模擬器 -->
             <div style="padding:12px;background:var(--bg-paper);border-radius:var(--radius-md);margin-bottom:14px;border:1px solid var(--border-hair);">
-              <div style="font-size:13.5px;font-weight:800;margin-bottom:8px;">🧮 優惠折抵、運費分攤與取整規則</div>
+              <div style="font-size:13.5px;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:6px;"><span data-ico="calc" data-size="14"></span>優惠折抵、運費分攤與取整規則</div>
               <div class="grid-2 stack-sm">
                 <div class="field">
                   <label class="field-label">全團優惠方式</label>
@@ -1512,7 +1521,7 @@
 
             <!-- 視覺主題與手繪背景 -->
             <div style="padding:12px;background:var(--bg-paper);border-radius:var(--radius-md);margin-bottom:14px;border:1px solid var(--border-hair);">
-              <div style="font-size:13.5px;font-weight:800;margin-bottom:8px;">🎨 日式溫馨色系與手繪背景</div>
+              <div style="font-size:13.5px;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:6px;"><span data-ico="palette" data-size="14"></span>日式溫馨色系與手繪背景</div>
               <div class="theme-grid" id="themeSwatchGrid"></div>
               <div class="grid-2 stack-sm" style="margin-top:10px;">
                 <div class="field" style="margin-bottom:0;">
@@ -1528,7 +1537,7 @@
 
             <!-- 商品品項編輯器 -->
             <div class="card-head" style="margin-top:6px;">
-              <h3 class="card-title" style="font-size:15px;">🛍️ 商品清單（單品／多口味規格／組合包）</h3>
+              <h3 class="card-title" style="font-size:15px;"><span data-ico="bag" data-size="15"></span>商品清單（單品／多口味規格／組合包）</h3>
               <button type="button" class="btn-xs btn-primary" onclick="addEditorItemRow()">+ 新增商品</button>
             </div>
             <div id="edItemsContainer"></div>
@@ -1539,7 +1548,7 @@
                 <button type="button" class="btn-sm" onclick="toggleArchiveCurrentGroup()" id="btnArchiveGroup">封存本團</button>
                 <button type="button" class="btn-sm btn-danger" onclick="softDeleteCurrentGroup()">移至回收桶</button>
               </div>
-              <button type="button" id="btnSaveGroupEditor" class="btn-primary" onclick="saveGroupEditor()">💾 儲存團購設定</button>
+              <button type="button" id="btnSaveGroupEditor" class="btn-primary" onclick="saveGroupEditor()"><span data-ico="save" data-size="14"></span>儲存團購設定</button>
             </div>
           </div>
         </div>
@@ -1548,7 +1557,7 @@
         <div id="asub-trash" class="admin-sub-panel hidden">
           <div class="card">
             <div class="card-head">
-              <h3 class="card-title">🗑️ 防誤刪回收桶（可隨時還原）</h3>
+              <h3 class="card-title"><span data-ico="trash" data-size="15"></span>防誤刪回收桶（可隨時還原）</h3>
               <button type="button" class="btn-xs btn-danger" onclick="purgeAllTrash()">永久清空</button>
             </div>
             <p class="field-hint" style="margin-bottom:12px;">
@@ -1561,7 +1570,7 @@
         <!-- 子頁 4：備份還原、密碼與雲端設定 -->
         <div id="asub-settings" class="admin-sub-panel hidden">
           <div class="card">
-            <h3 class="card-title" style="margin-bottom:12px;">💾 資料備份與報表匯出</h3>
+            <h3 class="card-title" style="margin-bottom:12px;"><span data-ico="save" data-size="15"></span>資料備份與報表匯出</h3>
             <div class="grid-auto">
               <div class="kpi-box">
                 <strong>1. 單團 CSV 對帳表</strong>
@@ -1582,7 +1591,7 @@
           </div>
 
           <div class="card">
-            <h3 class="card-title" style="margin-bottom:10px;">🔐 管理密碼與雲端連線</h3>
+            <h3 class="card-title" style="margin-bottom:10px;"><span data-ico="lock" data-size="15"></span>管理密碼與雲端連線</h3>
             <div class="grid-2 stack-sm">
               <div class="field">
                 <label class="field-label">更改全域管理密碼</label>
@@ -1639,6 +1648,65 @@
   <div id="toastStack" class="toast-stack"></div>
 
   <script>
+    /* ==================== 統一扁平化向量圖示系統（零 Emoji） ==================== */
+    const FLAT_ICONS = {
+      flask: '<path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/>',
+      info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+      lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>',
+      link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+      steps: '<line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
+      message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+      megaphone: '<path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+      box: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
+      inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+      chart: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+      bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+      gift: '<polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>',
+      alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+      clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+      circle: '<circle cx="12" cy="12" r="9"/>',
+      checkCircle: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+      check: '<polyline points="20 6 9 17 4 12"/>',
+      copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+      store: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9v1a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9"/><path d="M5 20V13"/><path d="M19 20V13"/><path d="M3 20h18"/>',
+      target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+      calc: '<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8.01" y2="10"/><line x1="12" y1="10" x2="12.01" y2="10"/><line x1="16" y1="10" x2="16.01" y2="10"/><line x1="8" y1="14" x2="8.01" y2="14"/><line x1="12" y1="14" x2="12.01" y2="14"/><line x1="16" y1="14" x2="16.01" y2="14"/><line x1="8" y1="18" x2="12" y2="18"/><line x1="16" y1="18" x2="16.01" y2="18"/>',
+      palette: '<circle cx="13.5" cy="6.5" r=".8"/><circle cx="17.5" cy="10.5" r=".8"/><circle cx="8.5" cy="7.5" r=".8"/><circle cx="6.5" cy="12.5" r=".8"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.43-.18-.84-.44-1.12-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C22 6.01 17.5 2 12 2z"/>',
+      bag: '<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+      save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+      trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+      bank: '<line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/>',
+      phone: '<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+      wallet: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4h-4z"/>',
+      card: '<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>',
+      pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+      truck: '<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+      tag: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
+      edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+      undo: '<polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>',
+      refresh: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
+      eraser: '<path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L13 20"/><path d="M6 11l7 7"/>',
+      cloud: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',
+      zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+      image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+      close: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'
+    };
+
+    function iconSvg(name, size) {
+      const s = size || 14;
+      const body = FLAT_ICONS[name] || FLAT_ICONS.info;
+      return `<span class="fi" style="width:${s}px;height:${s}px;" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${body}</svg></span>`;
+    }
+
+    function hydrateStaticIcons() {
+      document.querySelectorAll('[data-ico]').forEach(el => {
+        const name = el.getAttribute('data-ico');
+        const size = Number(el.getAttribute('data-size') || 14);
+        el.innerHTML = iconSvg(name, size);
+      });
+    }
+
     /* ==================== 常數與主題色盤 ==================== */
     const STORAGE_KEYS = {
       GAS_URL: 'groupbuy_gas_url_v1',
@@ -1669,9 +1737,9 @@
     WORKFLOW_STAGES.forEach(s => { STAGE_MAP[s.id] = s; });
 
     const PAYMENT_METHODS = {
-      bank:    { label: '銀行轉帳', icon: '🏦' },
-      linepay: { label: 'LINE Pay', icon: '💚' },
-      cash:    { label: '現金面交', icon: '💵' }
+      bank:    { label: '銀行轉帳', icon: 'bank' },
+      linepay: { label: 'LINE Pay', icon: 'phone' },
+      cash:    { label: '現金面交', icon: 'wallet' }
     };
 
     const state = {
@@ -2129,6 +2197,7 @@
 
     /* ==================== 初始化與資料同步（含快取秒開 SWR） ==================== */
     window.addEventListener('DOMContentLoaded', () => {
+      hydrateStaticIcons();
       const params = new URLSearchParams(window.location.search);
       const qGroup = (params.get('group') || '').trim();
       if (qGroup) state.activeGroupId = qGroup;
@@ -2357,7 +2426,7 @@
         const cls = st.order < stageObj.order ? 'done' : (st.order === stageObj.order ? 'active' : '');
         return `
           <div class="stage-step ${cls}" data-st="${st.id}">
-            <div class="stage-dot">${st.order < stageObj.order ? '✓' : st.order}</div>
+            <div class="stage-dot">${st.order < stageObj.order ? iconSvg('check', 12) : st.order}</div>
             <div class="stage-label">${st.label}</div>
           </div>
         `;
@@ -2369,7 +2438,7 @@
 
       const noteEl = document.getElementById('stageNoteBanner');
       if (group.stageNote && group.stageNote.trim()) {
-        noteEl.textContent = `📍 ${group.stageNote.trim()}`;
+        noteEl.innerHTML = `${iconSvg('pin', 13)}<span>${escapeHtml(group.stageNote.trim())}</span>`;
         noteEl.classList.remove('hidden');
       } else {
         noteEl.classList.add('hidden');
@@ -2379,34 +2448,34 @@
       document.getElementById('goalSummaryText').textContent = `${sum.activeCount} 人跟單 · ${sum.groupQty} 件 · $${formatMoney(sum.groupSubtotal)}`;
       const g = sum.goal;
       let targetText = '不設成團門檻・隨時成團';
-      if (g.goalType === 'amount' && g.goalTarget > 0) targetText = g.goalReached ? `🎉 已達成團目標 $${formatMoney(g.goalTarget)}` : `目標 $${formatMoney(g.goalTarget)}（還差 $${formatMoney(g.goalRemaining)}）`;
-      else if (g.goalType === 'qty' && g.goalTarget > 0) targetText = g.goalReached ? `🎉 已達成團目標 ${g.goalTarget} 件` : `目標 ${g.goalTarget} 件（還差 ${g.goalRemaining} 件）`;
-      else if (g.goalType === 'people' && g.goalTarget > 0) targetText = g.goalReached ? `🎉 已達 ${g.goalTarget} 人成團` : `目標 ${g.goalTarget} 人（還差 ${g.goalRemaining} 人）`;
+      if (g.goalType === 'amount' && g.goalTarget > 0) targetText = g.goalReached ? `已達成團目標 $${formatMoney(g.goalTarget)}` : `目標 $${formatMoney(g.goalTarget)}（還差 $${formatMoney(g.goalRemaining)}）`;
+      else if (g.goalType === 'qty' && g.goalTarget > 0) targetText = g.goalReached ? `已達成團目標 ${g.goalTarget} 件` : `目標 ${g.goalTarget} 件（還差 ${g.goalRemaining} 件）`;
+      else if (g.goalType === 'people' && g.goalTarget > 0) targetText = g.goalReached ? `已達 ${g.goalTarget} 人成團` : `目標 ${g.goalTarget} 人（還差 ${g.goalRemaining} 人）`;
       document.getElementById('goalTargetText').textContent = targetText;
       document.getElementById('goalProgressFill').style.width = `${g.goalType === 'none' ? (sum.activeCount > 0 ? 100 : 0) : g.goalPct}%`;
 
       // 白話激勵與規則標籤
       const chips = [];
       if (Number(cfg.totalShipping || 0) === 0) {
-        chips.push('<span class="badge badge-ok">🚚 本團免運費</span>');
+        chips.push(`<span class="badge badge-ok">${iconSvg('truck', 12)}本團免運費</span>`);
       } else if (sum.isFreeShipping) {
-        chips.push('<span class="badge badge-ok">🎉 已達免運門檻！</span>');
+        chips.push(`<span class="badge badge-ok">${iconSvg('checkCircle', 12)}已達免運門檻</span>`);
       } else {
-        if (sum.freeShippingAmountGap > 0) chips.push(`<span class="badge badge-accent">🚚 再差 $${formatMoney(sum.freeShippingAmountGap)} 免運</span>`);
-        if (sum.freeShippingQtyGap > 0) chips.push(`<span class="badge badge-accent">🚚 再差 ${sum.freeShippingQtyGap} 件免運</span>`);
+        if (sum.freeShippingAmountGap > 0) chips.push(`<span class="badge badge-accent">${iconSvg('truck', 12)}再差 $${formatMoney(sum.freeShippingAmountGap)} 免運</span>`);
+        if (sum.freeShippingQtyGap > 0) chips.push(`<span class="badge badge-accent">${iconSvg('truck', 12)}再差 ${sum.freeShippingQtyGap} 件免運</span>`);
         const sm = { by_amount: '運費依金額分攤', by_qty: '運費依件數分攤', per_head: '運費依人頭均分', fixed: `每人固定運費 $${formatMoney(cfg.totalShipping)}` };
         chips.push(`<span class="badge badge-muted">${sm[cfg.shippingSplitMode] || '運費依金額分攤'}</span>`);
       }
       if (cfg.discountType && cfg.discountType !== 'none' && Number(cfg.discountValue || 0) > 0) {
         if (sum.groupDiscount > 0) {
-          chips.push(`<span class="badge badge-ok">🎁 已解鎖全團折 $${formatMoney(sum.groupDiscount)}</span>`);
+          chips.push(`<span class="badge badge-ok">${iconSvg('gift', 12)}已解鎖全團折 $${formatMoney(sum.groupDiscount)}</span>`);
         } else if (sum.discountGap > 0) {
-          chips.push(`<span class="badge badge-warn">🎁 再差 ${sum.discountGapUnit === 'qty' ? sum.discountGap + ' 件' : '$' + formatMoney(sum.discountGap)} 享優惠</span>`);
+          chips.push(`<span class="badge badge-warn">${iconSvg('gift', 12)}再差 ${sum.discountGapUnit === 'qty' ? sum.discountGap + ' 件' : '$' + formatMoney(sum.discountGap)} 享優惠</span>`);
         } else if (cfg.unlockDiscountOnGoal && !g.goalReached) {
-          chips.push('<span class="badge badge-warn">🎁 成團後自動解鎖優惠</span>');
+          chips.push(`<span class="badge badge-warn">${iconSvg('gift', 12)}成團後自動解鎖優惠</span>`);
         }
       }
-      if (cfg.requirePin) chips.push('<span class="badge badge-info">🔒 4碼PIN防誤改</span>');
+      if (cfg.requirePin) chips.push(`<span class="badge badge-info">${iconSvg('lock', 12)}4碼PIN防誤改</span>`);
       document.getElementById('incentiveChips').innerHTML = chips.join('');
 
       document.getElementById('heroDescBody').textContent = cfg.description || '無額外團購說明。';
@@ -2439,7 +2508,7 @@
       const myOrd = rememberedId ? state.orders.find(o => o.orderId === rememberedId) : null;
       if (myOrd && Number(myOrd.subtotal || 0) > 0 && !isGroupLocked(group)) {
         const payLabel = myOrd.paymentStatus === 'paid' ? '已收款' : (myOrd.paymentStatus === 'pending_check' ? '待核對' : '待付款');
-        document.getElementById('myOrderBannerTitle').textContent = `✨ 您已跟單：${myOrd.memberName}（應付 $${formatMoney(myOrd.finalAmount)}）`;
+        document.getElementById('myOrderBannerTitle').innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px;">${iconSvg('checkCircle', 14)}您已跟單：${escapeHtml(myOrd.memberName)}（應付 $${formatMoney(myOrd.finalAmount)}）</span>`;
         document.getElementById('myOrderBannerSub').textContent = `狀態：${payLabel} · ${myOrd.pickupStatus === 'picked' ? '已領取' : '尚未領取'}`;
         myBanner.classList.remove('hidden');
       } else {
@@ -2519,7 +2588,7 @@
         }
 
         const leftBadge = isCombo
-          ? `<span class="badge badge-warn" style="background:rgba(251,241,236,0.95);">✨ 優惠組合${savings > 0 ? ' · 省$' + formatMoney(savings) : ''}</span>`
+          ? `<span class="badge badge-warn" style="background:rgba(251,241,236,0.95);">${iconSvg('tag', 11)}優惠組合${savings > 0 ? ' · 省$' + formatMoney(savings) : ''}</span>`
           : (isVariants ? '<span class="badge badge-accent" style="background:rgba(237,243,238,0.95);">多口味／規格</span>' : '');
 
         return `
@@ -2527,8 +2596,8 @@
             <div class="prod-media" onclick="${imgUrl ? `openImageLightbox('${escapeHtml(imgUrl)}', '${escapeHtml(it.name)}')` : ''}">
               ${imgUrl
                 ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(it.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-                   <div class="prod-media-placeholder" style="display:none;"><span>🍵</span><span>圖片載入中或需開啟公開權限</span></div>`
-                : `<div class="prod-media-placeholder"><span style="font-size:28px;">🛍️</span><span>暖日精選好物</span></div>`
+                   <div class="prod-media-placeholder" style="display:none;">${iconSvg('image', 26)}<span>圖片載入中或需開啟公開權限</span></div>`
+                : `<div class="prod-media-placeholder">${iconSvg('bag', 26)}<span>暖日精選好物</span></div>`
               }
               <div class="prod-badges-overlay">
                 <div>${leftBadge}</div>
@@ -2616,7 +2685,7 @@
       openSheet(`
         <div class="sheet-handle"></div>
         <div class="card-head">
-          <h3 class="card-title">${existing ? '✏️ 修改我的跟單' : '🛍️ 確認跟單明細'}</h3>
+          <h3 class="card-title">${existing ? iconSvg('edit', 16) + '修改我的跟單' : iconSvg('bag', 16) + '確認跟單明細'}</h3>
           <button type="button" class="btn-xs" onclick="closeSheet()">關閉</button>
         </div>
 
@@ -2653,9 +2722,9 @@
         <div class="field">
           <label class="field-label">預計付款方式</label>
           <div class="segment-group" id="coPayMethodSeg">
-            <button type="button" class="segment-btn ${payMethod === 'bank' ? 'active' : ''}" data-pm="bank" onclick="selectCheckoutPayMethod('bank')">🏦 銀行轉帳</button>
-            <button type="button" class="segment-btn ${payMethod === 'linepay' ? 'active' : ''}" data-pm="linepay" onclick="selectCheckoutPayMethod('linepay')">💚 LINE Pay</button>
-            <button type="button" class="segment-btn ${payMethod === 'cash' ? 'active' : ''}" data-pm="cash" onclick="selectCheckoutPayMethod('cash')">💵 現金</button>
+            <button type="button" class="segment-btn ${payMethod === 'bank' ? 'active' : ''}" data-pm="bank" onclick="selectCheckoutPayMethod('bank')">${iconSvg('bank', 13)}銀行轉帳</button>
+            <button type="button" class="segment-btn ${payMethod === 'linepay' ? 'active' : ''}" data-pm="linepay" onclick="selectCheckoutPayMethod('linepay')">${iconSvg('phone', 13)}LINE Pay</button>
+            <button type="button" class="segment-btn ${payMethod === 'cash' ? 'active' : ''}" data-pm="cash" onclick="selectCheckoutPayMethod('cash')">${iconSvg('wallet', 13)}現金</button>
           </div>
           <input type="hidden" id="coPayMethod" value="${payMethod}" />
         </div>
@@ -2750,7 +2819,7 @@
         if (savedOrderId && !isCancel) rememberMyOrder(group.groupId, savedOrderId);
         clearDraftCart();
         closeSheet();
-        showToast(isCancel ? '已取消跟單並更新全團進度！' : '🎉 跟單登記成功，已同步最新分攤！', 'success');
+        showToast(isCancel ? '已取消跟單並更新全團進度' : '跟單登記成功，已同步最新分攤', 'success');
         switchMainTab('list');
       } catch (err) {
         if (err.code === 'NAME_CONFLICT' && err.payload && err.payload.existingOrderId) {
@@ -2962,10 +3031,10 @@
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:5px;margin:7px 0;">
               ${renderPaymentBadge(o)}
-              <span class="badge badge-muted">${pm.icon} ${pm.label}${o.paymentLast5 ? ' · ' + escapeHtml(o.paymentLast5) : ''}</span>
-              ${o.pickupStatus === 'picked' ? '<span class="badge badge-ok">📦 已領取</span>' : '<span class="badge badge-muted">📪 未領取</span>'}
+              <span class="badge badge-muted">${iconSvg(pm.icon, 11)}${pm.label}${o.paymentLast5 ? ' · ' + escapeHtml(o.paymentLast5) : ''}</span>
+              ${o.pickupStatus === 'picked' ? `<span class="badge badge-ok">${iconSvg('box', 11)}已領取</span>` : `<span class="badge badge-muted">${iconSvg('inbox', 11)}未領取</span>`}
             </div>
-            ${o.amountChanged ? `<div style="margin-bottom:7px;"><span class="badge badge-danger">⚠ ${escapeHtml(o.amountChangeNote || '金額有異動')}</span></div>` : ''}
+            ${o.amountChanged ? `<div style="margin-bottom:7px;"><span class="badge badge-danger">${iconSvg('alert', 11)}${escapeHtml(o.amountChangeNote || '金額有異動')}</span></div>` : ''}
             <div style="font-size:13px;color:var(--ink-sub);margin-bottom:5px;">${itemsHtml}</div>
             <div style="font-size:12px;color:var(--ink-muted);" class="num">
               小計 $${formatMoney(o.subtotal)} · 折 -$${formatMoney(o.discountAmount)} · 運 +$${formatMoney(o.shippingFee)}
@@ -2973,8 +3042,8 @@
             </div>
             <div style="display:flex;gap:7px;margin-top:10px;">
               ${Number(o.finalAmount || 0) > 0 && o.paymentStatus !== 'paid'
-                ? `<button type="button" class="btn-xs btn-primary" onclick="openPaymentReportSheet('${escapeHtml(o.orderId)}')">💳 回報已付款</button>` : ''}
-              ${!locked ? `<button type="button" class="btn-xs" onclick="beginEditOrder('${escapeHtml(o.orderId)}')">✏️ 修改數量</button>` : ''}
+                ? `<button type="button" class="btn-xs btn-primary" onclick="openPaymentReportSheet('${escapeHtml(o.orderId)}')">${iconSvg('card', 12)}回報已付款</button>` : ''}
+              ${!locked ? `<button type="button" class="btn-xs" onclick="beginEditOrder('${escapeHtml(o.orderId)}')">${iconSvg('edit', 12)}修改數量</button>` : ''}
             </div>
           </div>
         `;
@@ -2982,9 +3051,9 @@
     }
 
     function renderPaymentBadge(o) {
-      if (o.paymentStatus === 'paid') return '<span class="badge badge-ok">💰 已收款</span>';
-      if (o.paymentStatus === 'pending_check') return '<span class="badge badge-warn">⏳ 待團主核對</span>';
-      return '<span class="badge badge-muted">⬜ 待付款</span>';
+      if (o.paymentStatus === 'paid') return `<span class="badge badge-ok">${iconSvg('checkCircle', 11)}已收款</span>`;
+      if (o.paymentStatus === 'pending_check') return `<span class="badge badge-warn">${iconSvg('clock', 11)}待團主核對</span>`;
+      return `<span class="badge badge-muted">${iconSvg('circle', 11)}待付款</span>`;
     }
 
     function openPaymentReportSheet(orderId) {
@@ -2994,7 +3063,7 @@
       openSheet(`
         <div class="sheet-handle"></div>
         <div class="card-head">
-          <h3 class="card-title">💳 回報付款 — ${escapeHtml(ord.memberName)}</h3>
+          <h3 class="card-title">${iconSvg('card', 16)}回報付款 — ${escapeHtml(ord.memberName)}</h3>
           <button type="button" class="btn-xs" onclick="closeSheet()">關閉</button>
         </div>
         <div style="padding:10px 12px;background:var(--accent-soft);border-radius:var(--radius-md);margin-bottom:12px;font-size:13.5px;color:var(--accent-ink);">
@@ -3003,9 +3072,9 @@
         <div class="field">
           <label class="field-label">付款方式</label>
           <div class="segment-group" id="prSeg">
-            <button type="button" class="segment-btn ${pm === 'bank' ? 'active' : ''}" data-pm="bank" onclick="togglePayReportMethod('bank')">🏦 銀行轉帳</button>
-            <button type="button" class="segment-btn ${pm === 'linepay' ? 'active' : ''}" data-pm="linepay" onclick="togglePayReportMethod('linepay')">💚 LINE Pay</button>
-            <button type="button" class="segment-btn ${pm === 'cash' ? 'active' : ''}" data-pm="cash" onclick="togglePayReportMethod('cash')">💵 現金</button>
+            <button type="button" class="segment-btn ${pm === 'bank' ? 'active' : ''}" data-pm="bank" onclick="togglePayReportMethod('bank')">${iconSvg('bank', 13)}銀行轉帳</button>
+            <button type="button" class="segment-btn ${pm === 'linepay' ? 'active' : ''}" data-pm="linepay" onclick="togglePayReportMethod('linepay')">${iconSvg('phone', 13)}LINE Pay</button>
+            <button type="button" class="segment-btn ${pm === 'cash' ? 'active' : ''}" data-pm="cash" onclick="togglePayReportMethod('cash')">${iconSvg('wallet', 13)}現金</button>
           </div>
           <input type="hidden" id="prMethod" value="${pm}" />
         </div>
@@ -3173,7 +3242,7 @@
       const advBtn = document.getElementById('btnAdvanceStage');
       if (curObj.order >= 8) {
         advBtn.disabled = true;
-        advBtn.textContent = '已結案 ✓';
+        advBtn.textContent = '已結案';
       } else {
         const nextSt = WORKFLOW_STAGES[curObj.order];
         advBtn.disabled = false;
@@ -3331,24 +3400,24 @@
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;">
               ${renderPaymentBadge(o)}
-              <span class="badge badge-muted">${pm.icon} ${pm.label}${o.paymentLast5 ? ' · ' + escapeHtml(o.paymentLast5) : ''}${o.paymentNote ? ' · ' + escapeHtml(o.paymentNote) : ''}</span>
-              ${isPicked ? '<span class="badge badge-ok">📦 已領取</span>' : '<span class="badge badge-muted">📪 未領取</span>'}
+              <span class="badge badge-muted">${iconSvg(pm.icon, 11)}${pm.label}${o.paymentLast5 ? ' · ' + escapeHtml(o.paymentLast5) : ''}${o.paymentNote ? ' · ' + escapeHtml(o.paymentNote) : ''}</span>
+              ${isPicked ? `<span class="badge badge-ok">${iconSvg('box', 11)}已領取</span>` : `<span class="badge badge-muted">${iconSvg('inbox', 11)}未領取</span>`}
             </div>
-            ${o.amountChanged ? `<div style="margin-bottom:6px;"><span class="badge badge-danger">⚠ ${escapeHtml(o.amountChangeNote)}</span></div>` : ''}
+            ${o.amountChanged ? `<div style="margin-bottom:6px;"><span class="badge badge-danger">${iconSvg('alert', 11)}${escapeHtml(o.amountChangeNote)}</span></div>` : ''}
             <div style="font-size:12.5px;color:var(--ink-sub);margin-bottom:4px;">${itemsText}</div>
             <div style="font-size:11.5px;color:var(--ink-muted);margin-bottom:9px;" class="num">
               小計 $${formatMoney(o.subtotal)} · 折 -$${formatMoney(o.discountAmount)} · 運 +$${formatMoney(o.shippingFee)} ${o.note ? '· 備註：' + escapeHtml(o.note) : ''}
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
               <button type="button" class="btn-xs ${isPaid ? 'btn-ok' : 'btn-primary'}" onclick="adminToggleOrder('${escapeHtml(o.orderId)}', { paymentStatus: '${isPaid ? 'unpaid' : 'paid'}', clearAmountChanged: ${!isPaid} })">
-                ${isPaid ? '✓ 已收款（點改未付）' : '💰 標記已收款'}
+                ${isPaid ? iconSvg('check', 12) + '已收款（點改未付）' : iconSvg('wallet', 12) + '標記已收款'}
               </button>
               <button type="button" class="btn-xs ${isPicked ? 'btn-ok' : 'btn-soft'}" onclick="adminToggleOrder('${escapeHtml(o.orderId)}', { pickupStatus: '${isPicked ? 'unpicked' : 'picked'}' })">
-                ${isPicked ? '✓ 已領取' : '📦 標記已領取'}
+                ${isPicked ? iconSvg('check', 12) + '已領取' : iconSvg('box', 12) + '標記已領取'}
               </button>
-              <button type="button" class="btn-xs" onclick="openManualPriceSheet('${escapeHtml(o.orderId)}')">✎ 調價</button>
-              <button type="button" class="btn-xs" onclick="openLineTemplateSheet('single_dm', '${escapeHtml(o.orderId)}')">💬 私訊單</button>
-              <button type="button" class="btn-xs btn-danger" onclick="adminSoftDeleteOrder('${escapeHtml(o.orderId)}', '${escapeHtml(o.memberName)}')">🗑</button>
+              <button type="button" class="btn-xs" onclick="openManualPriceSheet('${escapeHtml(o.orderId)}')">${iconSvg('edit', 12)}調價</button>
+              <button type="button" class="btn-xs" onclick="openLineTemplateSheet('single_dm', '${escapeHtml(o.orderId)}')">${iconSvg('message', 12)}私訊單</button>
+              <button type="button" class="btn-xs btn-danger" onclick="adminSoftDeleteOrder('${escapeHtml(o.orderId)}', '${escapeHtml(o.memberName)}')">${iconSvg('trash', 12)}</button>
             </div>
           </div>
         `;
@@ -3482,7 +3551,7 @@
       openSheet(`
         <div class="sheet-handle"></div>
         <div class="card-head">
-          <h3 class="card-title">✎ 手動微調金額 — ${escapeHtml(ord.memberName)}</h3>
+          <h3 class="card-title">${iconSvg('edit', 16)}手動微調金額 — ${escapeHtml(ord.memberName)}</h3>
           <button type="button" class="btn-xs" onclick="closeSheet()">關閉</button>
         </div>
         <p class="field-hint" style="margin-bottom:10px;">適合處理「幫團員免收運費」或「調整 1 元尾差」等特殊情境。</p>
@@ -3533,10 +3602,10 @@
         const hl = [];
         if (Number(cfg.freeShippingThreshold || 0) > 0) hl.push(`滿 $${formatMoney(cfg.freeShippingThreshold)} 免運`);
         if (cfg.discountType === 'threshold_off' && Number(cfg.discountValue || 0) > 0) hl.push(`滿 $${formatMoney(cfg.discountThreshold)} 折 $${formatMoney(cfg.discountValue)}`);
-        return `🛍️【開團揪買】${g.title}\n`
-          + (hl.length ? `✨ 團購亮點：${hl.join('、')}\n` : '')
-          + `⏰ 結單時間：${g.deadline ? g.deadline.replace('T', ' ') : '額滿／手動結單'}\n`
-          + `👉 點此直達免登入跟單：\n${shareUrl}`;
+        return `【開團揪買】${g.title}\n`
+          + (hl.length ? `團購亮點：${hl.join('、')}\n` : '')
+          + `結單時間：${g.deadline ? g.deadline.replace('T', ' ') : '額滿／手動結單'}\n`
+          + `免登入跟單連結：\n${shareUrl}`;
       }
       if (type === 'vendor') {
         const map = {};
@@ -3546,30 +3615,30 @@
           map[k] = (map[k] || 0) + Number(s.qty);
         }));
         const lines = Object.entries(map).map(([k, q], i) => `${i + 1}. ${k} × ${q}`);
-        return `📦【廠商下單清單】${g.title}\n共 ${active.reduce((s, o) => s + (o.selections || []).reduce((a, b) => a + Number(b.qty || 0), 0), 0)} 件\n` + (lines.length ? lines.join('\n') : '（尚無有效品項）');
+        return `【廠商下單清單】${g.title}\n共 ${active.reduce((s, o) => s + (o.selections || []).reduce((a, b) => a + Number(b.qty || 0), 0), 0)} 件\n` + (lines.length ? lines.join('\n') : '（尚無有效品項）');
       }
       if (type === 'group_summary') {
         const lines = active.map(o => {
-          const pay = o.paymentStatus === 'paid' ? '💰已收' : (o.paymentStatus === 'pending_check' ? '⏳待核' : '⬜未付');
-          const pick = o.pickupStatus === 'picked' ? '📦已領' : '📪未領';
-          const warn = o.amountChanged ? ` [⚠${o.amountChangeNote}]` : '';
+          const pay = o.paymentStatus === 'paid' ? '[已收]' : (o.paymentStatus === 'pending_check' ? '[待核]' : '[未付]');
+          const pick = o.pickupStatus === 'picked' ? '[已領]' : '[未領]';
+          const warn = o.amountChanged ? ` [異動：${o.amountChangeNote}]` : '';
           return `• ${o.memberName}：$${formatMoney(o.finalAmount)} ${pay} ${pick}${warn}`;
         });
-        return `📊【團購對帳進度】${g.title}\n目前進度：${stObj.full}｜共 ${active.length} 人\n${lines.join('\n')}\n查單／回報連結：${shareUrl}`;
+        return `【團購對帳進度】${g.title}\n目前進度：${stObj.full}｜共 ${active.length} 人\n${lines.join('\n')}\n查單／回報連結：${shareUrl}`;
       }
       if (type === 'remind_unpaid') {
         const targets = active.filter(o => o.paymentStatus !== 'paid' || o.amountChanged);
         const lines = targets.map(o => {
-          const reason = o.amountChanged ? `⚠${o.amountChangeNote}` : (o.paymentStatus === 'pending_check' ? '已回報待核對' : '尚未付款');
+          const reason = o.amountChanged ? `[異動] ${o.amountChangeNote}` : (o.paymentStatus === 'pending_check' ? '已回報待核對' : '尚未付款');
           return `• ${o.memberName}：應付 $${formatMoney(o.finalAmount)}（${reason}）`;
         });
-        return `⏰【溫馨收款提醒】${g.title}\n` + (lines.length ? `以下團員再麻煩協助付款並至網頁回報喔：\n${lines.join('\n')}\n回報連結：${shareUrl}` : '太棒了！全團皆已收款完成 🎉');
+        return `【溫馨收款提醒】${g.title}\n` + (lines.length ? `以下團員再麻煩協助付款並至網頁回報：\n${lines.join('\n')}\n回報連結：${shareUrl}` : '全團皆已收款完成。');
       }
       if (type === 'arrival_pickup') {
         const unpicked = active.filter(o => o.pickupStatus !== 'picked');
         const lines = unpicked.map(o => `• ${o.memberName}（${o.paymentStatus === 'paid' ? '已付款' : '待付 $' + formatMoney(o.finalAmount)}）`);
-        return `🎁【到貨領取通知】${g.title} 到貨囉！\n`
-          + (g.stageNote ? `📍 取貨說明：${g.stageNote}\n` : '')
+        return `【到貨領取通知】${g.title} 已到貨\n`
+          + (g.stageNote ? `取貨說明：${g.stageNote}\n` : '')
           + (lines.length ? `尚未領取名單（${unpicked.length} 人）：\n${lines.join('\n')}` : '全員皆已領取完畢！');
       }
       if (type === 'single_dm') {
@@ -3577,7 +3646,7 @@
         if (!o) return '';
         const pm = PAYMENT_METHODS[o.paymentMethod || 'bank'] || PAYMENT_METHODS.bank;
         const items = (o.selections || []).map(s => `  - ${s.variantName ? s.name + '（' + s.variantName + '）' : s.name} ×${s.qty}（$${formatMoney(s.price * s.qty)}）`).join('\n');
-        return `哈囉 ${o.memberName} 👋 這是您在「${g.title}」的個人對帳單：\n${items}\n`
+        return `您好 ${o.memberName}，這是您在「${g.title}」的個人對帳單：\n${items}\n`
           + `小計 $${formatMoney(o.subtotal)}｜優惠 -$${formatMoney(o.discountAmount)}｜運費 +$${formatMoney(o.shippingFee)}\n`
           + `▶ 應付總額：$${formatMoney(o.finalAmount)}（${pm.label}）\n`
           + `付款後可點此回報：${shareUrl}`;
@@ -3586,17 +3655,17 @@
     }
 
     function openLineTemplateSheet(type, orderId) {
-      const titles = { invite: '📣 開團邀請文案', vendor: '📦 廠商下單清單', group_summary: '📊 群組對帳摘要', remind_unpaid: '⏰ 未付／異動催繳', arrival_pickup: '🎁 到貨領取通知', single_dm: '💬 單一團員私訊對帳單' };
+      const titles = { invite: '開團邀請文案', vendor: '廠商下單清單', group_summary: '群組對帳摘要', remind_unpaid: '未付／異動催繳', arrival_pickup: '到貨領取通知', single_dm: '單一團員私訊對帳單' };
       const txt = buildLineText(type, orderId);
       openSheet(`
         <div class="sheet-handle"></div>
         <div class="card-head">
-          <h3 class="card-title">${titles[type] || '複製文案'}</h3>
+          <h3 class="card-title">${iconSvg('copy', 16)}${titles[type] || '複製文案'}</h3>
           <button type="button" class="btn-xs" onclick="closeSheet()">關閉</button>
         </div>
         <p class="field-hint" style="margin-bottom:8px;">可直接微調文字後點「一鍵複製貼到 LINE」：</p>
         <textarea id="lineCopyTextarea" rows="8" style="font-size:13.5px;line-height:1.55;">${escapeHtml(txt)}</textarea>
-        <button type="button" class="btn-primary" style="width:100%;margin-top:10px;" onclick="copyTextareaAndClose('lineCopyTextarea')">📋 一鍵複製並貼到 LINE</button>
+        <button type="button" class="btn-primary" style="width:100%;margin-top:10px;" onclick="copyTextareaAndClose('lineCopyTextarea')">${iconSvg('copy', 14)}一鍵複製並貼到 LINE</button>
       `);
     }
 
@@ -3627,7 +3696,7 @@
       if (!group) { startNewGroupEditor(false); return; }
       const cfg = group.config || {};
       document.getElementById('edMode').value = isClone ? 'create' : 'edit';
-      document.getElementById('editorHeading').textContent = isClone ? '📋 複製規則建立新團（已清空舊訂單與結單時間）' : `編輯團購設定`;
+      document.getElementById('editorHeading').textContent = isClone ? '複製規則建立新團（已清空舊訂單與結單時間）' : `編輯團購設定`;
       document.getElementById('edDangerActions').style.display = isClone ? 'none' : 'flex';
       document.getElementById('btnArchiveGroup').textContent = group.archived ? '取消封存' : '封存本團';
 
@@ -3673,7 +3742,7 @@
         return;
       }
       document.getElementById('edMode').value = 'create';
-      document.getElementById('editorHeading').textContent = '✨ 建立全新空白團購';
+      document.getElementById('editorHeading').textContent = '建立全新空白團購';
       document.getElementById('edDangerActions').style.display = 'none';
       document.getElementById('edTitle').value = '';
       document.getElementById('edDeadline').value = '';
@@ -3739,7 +3808,7 @@
       const s = fin.summary;
       const rows = fin.orders.map(o => `${o.memberName}（原$${o.subtotal} → 折-$${o.discountAmount} 運+$${o.shippingFee} = <strong>$${o.finalAmount}</strong>）`).join('<br>');
       document.getElementById('ruleSimPreview').innerHTML = `
-        <div style="font-weight:800;color:var(--accent-ink);margin-bottom:5px;">⚡ 規則即時模擬（假設 3 人共 16 件 / $1,600）</div>
+        <div style="font-weight:800;color:var(--accent-ink);margin-bottom:5px;display:flex;align-items:center;gap:5px;">${iconSvg('zap', 14)}規則即時模擬（假設 3 人共 16 件 / $1,600）</div>
         <div style="line-height:1.65;" class="num">${rows}</div>
         <div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--accent-border);font-size:12px;display:flex;flex-wrap:wrap;gap:4px 10px;" class="num">
           <span style="white-space:nowrap;">廠商實付 <strong>$${formatMoney(s.vendorPayable)}</strong></span>
@@ -3850,7 +3919,7 @@
         <input type="number" class="ed-v-price" value="${Number(v.price || 0)}" min="0" placeholder="單價" style="padding:7px 9px;font-size:13px;" />
         <input type="number" class="ed-v-stock" value="${Number(v.stockLimit || 0)}" min="0" placeholder="限量" title="全團限量（0=不限）" style="padding:7px 9px;font-size:13px;" />
         <input type="number" class="ed-v-maxp" value="${Number(v.maxPerPerson || 0)}" min="0" placeholder="限購" title="每人限購（0=不限）" style="padding:7px 9px;font-size:13px;" />
-        <button type="button" class="btn-xs btn-danger" onclick="this.closest('.ed-var-row').remove()">✕</button>
+        <button type="button" class="btn-xs btn-danger" onclick="this.closest('.ed-var-row').remove()">${iconSvg('close', 12)}</button>
       `;
       listEl.appendChild(row);
     }
@@ -3863,7 +3932,7 @@
       const name = box.querySelector('.ed-it-name').value.trim() || '未命名品項';
       box.remove();
       state.lastRemovedEditorItem = { box, parent, nextSibling };
-      showToastWithAction(`已移除「${name}」`, '↩️ 復原', () => {
+      showToastWithAction(`已移除「${name}」`, '復原', () => {
         if (state.lastRemovedEditorItem) {
           const { box: b, parent: p, nextSibling: ns } = state.lastRemovedEditorItem;
           p.insertBefore(b, ns);
@@ -4025,7 +4094,7 @@
             }
           });
         }
-        showToast(mode === 'create' ? '🎉 已建立新團購！' : '已儲存團購設定！', 'success');
+        showToast(mode === 'create' ? '已建立新團購' : '已儲存團購設定', 'success');
         switchAdminSub('dashboard');
       } catch (err) {
         showToast('儲存失敗：' + err.message, 'error');
@@ -4081,7 +4150,7 @@
       const container = document.getElementById('trashListContainer');
       const list = state.trash || [];
       if (list.length === 0) {
-        container.innerHTML = '<div style="text-align:center;color:var(--ink-muted);padding:24px;">回收桶目前是空的 ✨</div>';
+        container.innerHTML = '<div style="text-align:center;color:var(--ink-muted);padding:24px;">回收桶目前沒有已刪除項目</div>';
         return;
       }
       container.innerHTML = list.map(t => {
@@ -4094,7 +4163,7 @@
               <div style="font-size:11.5px;color:var(--ink-muted);">刪除時間：${escapeHtml((t.deletedAt || '').slice(0, 16).replace('T', ' '))}</div>
             </div>
             <div style="display:flex;gap:6px;flex-shrink:0;">
-              <button type="button" class="btn-xs btn-ok" onclick="restoreTrashItem('${escapeHtml(t.trashId)}')">↩️ 還原</button>
+              <button type="button" class="btn-xs btn-ok" onclick="restoreTrashItem('${escapeHtml(t.trashId)}')">${iconSvg('undo', 12)}還原</button>
               <button type="button" class="btn-xs btn-danger" onclick="purgeTrashItem('${escapeHtml(t.trashId)}')">永久刪</button>
             </div>
           </div>
@@ -4240,13 +4309,13 @@
       openSheet(`
         <div class="sheet-handle"></div>
         <div class="card-head">
-          <h3 class="card-title">🧪 本機展示測試工具</h3>
+          <h3 class="card-title">${iconSvg('flask', 16)}本機展示測試工具</h3>
           <button type="button" class="btn-xs" onclick="closeSheet()">關閉</button>
         </div>
         <p class="field-hint" style="margin-bottom:12px;">這些工具只影響目前瀏覽器的本機測試資料，連線正式雲端後完全不會出現。</p>
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <button type="button" class="btn-soft" onclick="resetLocalDemo(true)">🔄 還原預設擬真範例資料</button>
-          <button type="button" class="btn-warn" onclick="resetLocalDemo(false)">🧹 一鍵清空為空白測試</button>
+          <button type="button" class="btn-soft" onclick="resetLocalDemo(true)">${iconSvg('refresh', 14)}還原預設擬真範例資料</button>
+          <button type="button" class="btn-warn" onclick="resetLocalDemo(false)">${iconSvg('eraser', 14)}一鍵清空為空白測試</button>
         </div>
       `);
     }
@@ -4272,11 +4341,11 @@
       openSheet(`
         <div class="sheet-handle"></div>
         <div class="card-head">
-          <h3 class="card-title">☁️ 雲端試算表連線設定</h3>
+          <h3 class="card-title">${iconSvg('cloud', 16)}雲端試算表連線設定</h3>
           <button type="button" class="btn-xs" onclick="closeSheet()">關閉</button>
         </div>
         <p class="field-hint" style="margin-bottom:10px;">
-          ${fromConfig ? '✅ 目前已透過 <code>config.js</code> 自動綁定正式 GAS 網址（日後改版覆蓋 <code>index.html</code> 免重填）。' : '貼上您的 Apps Script <code>/exec</code> 網址；正式上線建議寫進同目錄的 <code>config.js</code>，讓所有團員點開即自動連線且改版不用重填！'}
+          ${fromConfig ? '目前已透過 <code>config.js</code> 自動綁定正式 GAS 網址（日後改版覆蓋 <code>index.html</code> 免重填）。' : '貼上您的 Apps Script <code>/exec</code> 網址；正式上線建議寫進同目錄的 <code>config.js</code>，讓所有團員點開即自動連線且改版不用重填！'}
         </p>
         <div class="field">
           <label class="field-label">Apps Script Web App URL (/exec)</label>
@@ -4299,7 +4368,7 @@
         const res = await fetch(u.toString());
         const d = await res.json();
         if (!d.ok) throw new Error(d.error || '回應異常');
-        showToast('✅ 連線成功：' + (d.message || 'GAS 運作正常'), 'success');
+        showToast('連線成功：' + (d.message || 'GAS 運作正常'), 'success');
       } catch (err) { showToast('連線失敗：' + err.message, 'error'); }
     }
 
