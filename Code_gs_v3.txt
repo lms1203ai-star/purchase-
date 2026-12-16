@@ -1,0 +1,1465 @@
+/**
+ * Peggy's 親友團購小舖 v3.0 — Google Apps Script 後端 API (Code.gs)
+ * -----------------------------------------------------------------
+ * 向下相容保證：
+ * - 100% 保留 v2 既有分頁與欄位順序（Groups 前 10 欄、Orders 前 17 欄絕不移動或覆蓋）
+ * - v3 新增欄位自動向右安全追加，舊訂單與進行中團購（含既有 adminPasswordHash）無縫接軌
+ * - 內建 Google Drive 自動存圖（GroupBuy_Images），徹底解決 Sheets 單格 50,000 字元上限
+ * - 採用 LockService 15 秒排隊寫入，防止多人同時跟單覆蓋
+ */
+
+const SHEETS = {
+  GROUPS: 'Groups',
+  ORDERS: 'Orders',
+  TRASH: 'Trash',
+  MESSAGES: 'Messages',
+  POLLS: 'Polls'
+};
+
+// 前 10 欄（Groups）與前 17 欄（Orders）與 v2 100% 一致；新欄位安全追加於最右側
+const HEADERS = {
+  [SHEETS.GROUPS]: [
+    'groupId', 'title', 'status', 'deadline', 'createdAt', 'updatedAt',
+    'adminPasswordHash', 'configJson', 'itemsJson', 'bannerUrl',
+    // v3 追加欄位（第 11–13 欄）
+    'stage', 'stageNote', 'archived'
+  ],
+  [SHEETS.ORDERS]: [
+    'orderId', 'groupId', 'memberName', 'contact', 'selectionsJson',
+    'subtotal', 'discountAmount', 'shippingFee', 'finalAmount',
+    'paymentLast5', 'paymentStatus', 'amountChanged', 'amountChangeNote',
+    'lockedSnapshotJson', 'note', 'createdAt', 'updatedAt',
+    // v3 追加欄位（第 18–24 欄）
+    'paymentMethod', 'paymentNote', 'pickupStatus', 'pickedAt',
+    'pinHash', 'manualOverride', 'manualFinalAmount'
+  ],
+  [SHEETS.TRASH]: [
+    'trashId', 'entityType', 'groupId', 'deletedAt', 'payloadJson'
+  ],
+  [SHEETS.MESSAGES]: [
+    'messageId', 'groupId', 'authorName', 'content', 'isAdmin', 'createdAt'
+  ],
+  [SHEETS.POLLS]: [
+    'pollId', 'groupId', 'question', 'optionsJson', 'votesJson', 'createdAt'
+  ]
+};
+
+const WORKFLOW_STAGES = {
+  open:         { order: 1, label: '開團中',     locksOrders: false },
+  closed:       { order: 2, label: '已結單',     locksOrders: true },
+  ordered:      { order: 3, label: '團主已訂購', locksOrders: true },
+  shipped:      { order: 4, label: '廠商已發貨', locksOrders: true },
+  arrived:      { order: 5, label: '團主收到貨', locksOrders: true },
+  collecting:   { order: 6, label: '團員支付',   locksOrders: true },
+  distributing: { order: 7, label: '領取商品',   locksOrders: true },
+  completed:    { order: 8, label: '團購結案',   locksOrders: true }
+};
+
+const DEFAULT_ADMIN_PASSWORD = 'admin123';
+const DRIVE_IMAGE_FOLDER_NAME = 'GroupBuy_Images';
+
+/* ==================== HTTP 入口 ==================== */
+
+function doGet(e) {
+  const params = (e && e.parameter) || {};
+  const action = String(params.action || 'getState');
+  const callback = String(params.callback || '').trim();
+
+  try {
+    let result;
+    if (action === 'ping') {
+      result = {
+        ok: true,
+        version: '3.0',
+        message: "Peggy's 親友團購小舖 v3.0 GAS 後端連線正常",
+        timestamp: new Date().toISOString()
+      };
+    } else if (action === 'getState') {
+      const groupId = String(params.groupId || '').trim();
+      const includeAllOrders = String(params.includeAllOrders || '').trim() === 'true';
+      const includeTrash = String(params.includeTrash || '').trim() === 'true';
+      result = handleGetState(groupId, includeAllOrders, includeTrash);
+    } else if (action === 'verifyAdmin') {
+      // 保留向下相容；v3 前端改由 POST verifyAdmin 驗證，避免密碼暴露於網址列
+      const password = String(params.password || '');
+      const groupId = String(params.groupId || '').trim();
+      const valid = verifyAdminPassword(password, groupId);
+      result = { ok: valid, message: valid ? '驗證成功' : '管理密碼錯誤' };
+    } else {
+      result = { ok: false, error: '不支援的 GET 動作：' + action };
+    }
+    return respond(result, callback);
+  } catch (err) {
+    return respond({ ok: false, error: err && err.message ? err.message : String(err) }, callback);
+  }
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  const callback = (e && e.parameter && e.parameter.callback) ? String(e.parameter.callback).trim() : '';
+
+  try {
+    const acquired = lock.tryLock(15000);
+    if (!acquired) {
+      return respond({ ok: false, error: '目前跟單人數較多，系統排隊逾時，請稍後 3 秒再試一次。' }, callback);
+    }
+
+    const rawBody = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
+    const payload = JSON.parse(rawBody);
+    const action = String(payload.action || '');
+
+    const ss = getSpreadsheet();
+    ensureSchemaSafe(ss);
+
+    let result;
+    switch (action) {
+      case 'verifyAdmin': {
+        const valid = verifyAdminPassword(payload.password || payload.adminPassword, payload.groupId);
+        result = { ok: valid, message: valid ? '驗證成功' : '管理密碼錯誤' };
+        break;
+      }
+      case 'createGroup':
+        requireAdmin(ss, payload.adminPassword, payload.groupId);
+        result = handleCreateGroup(ss, payload.group || {});
+        break;
+      case 'updateGroup':
+        requireAdmin(ss, payload.adminPassword, payload.groupId);
+        result = handleUpdateGroup(ss, payload.groupId, payload.group || {});
+        break;
+      case 'setGroupStatus':
+      case 'setGroupStage':
+        requireAdmin(ss, payload.adminPassword, payload.groupId);
+        result = handleSetGroupStage(ss, payload.groupId, payload.stage || payload.status, payload.stageNote, payload.archived);
+        break;
+      case 'deleteGroup':
+        requireAdmin(ss, payload.adminPassword, payload.groupId);
+        result = handleSoftDeleteGroup(ss, payload.groupId);
+        break;
+      case 'upsertOrder':
+        result = handleUpsertOrder(ss, payload);
+        break;
+      case 'updatePaymentReport':
+        result = handleUpdatePaymentReport(ss, payload);
+        break;
+      case 'updateOrderStatus':
+        requireAdmin(ss, payload.adminPassword, payload.groupId);
+        result = handleUpdateOrderStatus(ss, payload);
+        break;
+      case 'deleteOrder':
+        requireAdmin(ss, payload.adminPassword, payload.groupId);
+        result = handleSoftDeleteOrder(ss, payload.groupId, payload.orderId);
+        break;
+      case 'restoreTrash':
+        requireAdmin(ss, payload.adminPassword, payload.groupId);
+        result = handleRestoreTrash(ss, payload.trashId);
+        break;
+      case 'purgeTrash':
+        requireAdmin(ss, payload.adminPassword, payload.groupId);
+        result = handlePurgeTrash(ss, payload.trashId);
+        break;
+      case 'uploadImage':
+        requireAdmin(ss, payload.adminPassword, payload.groupId);
+        result = handleUploadImageToDrive(payload);
+        break;
+      case 'getFullBackup':
+        requireAdmin(ss, payload.adminPassword, payload.groupId);
+        result = handleGetFullBackup(ss);
+        break;
+      case 'importBackup':
+        requireAdmin(ss, payload.adminPassword, payload.groupId);
+        result = handleImportBackup(ss, payload.backup || {});
+        break;
+      // 保留舊版留言／投票相容端點
+      case 'addMessage':
+        result = handleAddMessage(ss, payload);
+        break;
+      case 'createPoll':
+        requireAdmin(ss, payload.adminPassword, payload.groupId);
+        result = handleCreatePoll(ss, payload);
+        break;
+      case 'votePoll':
+        result = handleVotePoll(ss, payload);
+        break;
+      default:
+        result = { ok: false, error: '不支援的 POST 動作：' + action };
+    }
+
+    SpreadsheetApp.flush();
+    return respond(result, callback);
+  } catch (err) {
+    return respond({ ok: false, error: err && err.message ? err.message : String(err) }, callback);
+  } finally {
+    try { lock.releaseLock(); } catch (ignore) {}
+  }
+}
+
+/* ==================== 試算表安全向下相容初始化 ==================== */
+
+function getSpreadsheet() {
+  const props = PropertiesService.getScriptProperties();
+  const boundId = props.getProperty('SPREADSHEET_ID');
+  if (boundId) return SpreadsheetApp.openById(boundId);
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) {
+    props.setProperty('SPREADSHEET_ID', active.getId());
+    return active;
+  }
+  throw new Error('尚未綁定 Google 試算表。請於試算表中開啟 Apps Script，或在指令碼屬性設定 SPREADSHEET_ID。');
+}
+
+/**
+ * 100% 安全升級：僅在表頭尾端向右追加缺少的 v3 新欄位，絕不移動、覆寫或清空任何 v2 既有資料
+ */
+function ensureSchemaSafe(ss) {
+  [SHEETS.GROUPS, SHEETS.ORDERS, SHEETS.TRASH].forEach(function(sheetName) {
+    let sheet = ss.getSheetByName(sheetName);
+    const expected = HEADERS[sheetName];
+    if (!sheet) {
+      sheet = ss.insertSheet(sheetName);
+      sheet.getRange(1, 1, 1, expected.length).setValues([expected]);
+      sheet.setFrozenRows(1);
+      if (sheetName === SHEETS.ORDERS) {
+        // 強制末五碼欄（第 10 欄）為純文字格式，防 0 開頭前導零遺失
+        sheet.getRange('J:J').setNumberFormat('@');
+      }
+      return;
+    }
+
+    const lastRow = sheet.getLastRow();
+    const lastCol = sheet.getLastColumn();
+    if (lastRow === 0 || lastCol === 0) {
+      sheet.getRange(1, 1, 1, expected.length).setValues([expected]);
+      sheet.setFrozenRows(1);
+      return;
+    }
+
+    const existingHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) { return String(h || '').trim(); });
+    const missing = expected.filter(function(h) { return existingHeaders.indexOf(h) === -1; });
+    if (missing.length > 0) {
+      sheet.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]);
+    }
+    if (sheetName === SHEETS.ORDERS) {
+      const last5Idx = existingHeaders.indexOf('paymentLast5');
+      if (last5Idx >= 0) {
+        sheet.getRange(2, last5Idx + 1, Math.max(1, sheet.getMaxRows() - 1), 1).setNumberFormat('@');
+      }
+    }
+  });
+}
+
+/* ==================== 權限與雜湊驗證（100% 沿用 v2 密碼） ==================== */
+
+function hashText(plain) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(plain || ''));
+  return bytes.map(function(b) {
+    const v = (b < 0 ? b + 256 : b).toString(16);
+    return v.length === 1 ? '0' + v : v;
+  }).join('');
+}
+
+function verifyAdminPassword(plainInput, groupId) {
+  const input = String(plainInput || '');
+  if (!input) return false;
+  const inputHash = hashText(input);
+
+  const props = PropertiesService.getScriptProperties();
+  let storedHash = props.getProperty('ADMIN_PASSWORD_HASH');
+
+  // 向下相容：若 ScriptProperties 尚無記錄，優先讀取既有 Groups 分頁的 adminPasswordHash
+  if (!storedHash) {
+    try {
+      const ss = getSpreadsheet();
+      const groupRows = readSheetRows(ss.getSheetByName(SHEETS.GROUPS));
+      if (groupId) {
+        const match = groupRows.find(function(r) { return String(r.groupId) === String(groupId) && r.adminPasswordHash; });
+        if (match) storedHash = String(match.adminPasswordHash);
+      }
+      if (!storedHash) {
+        const anyHash = groupRows.find(function(r) { return r.adminPasswordHash; });
+        if (anyHash) storedHash = String(anyHash.adminPasswordHash);
+      }
+    } catch (ignore) {}
+  }
+
+  if (!storedHash) {
+    storedHash = hashText(DEFAULT_ADMIN_PASSWORD);
+    props.setProperty('ADMIN_PASSWORD_HASH', storedHash);
+  }
+
+  return inputHash === storedHash;
+}
+
+function requireAdmin(ss, plainPassword, groupId) {
+  if (!verifyAdminPassword(plainPassword, groupId)) {
+    throw new Error('管理密碼驗證失敗，請確認密碼是否正確。');
+  }
+}
+
+/* ==================== Google Drive 圖庫上傳與網址正規化 ==================== */
+
+/**
+ * 自動轉換 Google Drive 分享連結為可直接嵌入 <img> 的高相容網址
+ */
+function normalizeImageUrl(url) {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (raw.indexOf('data:image/') === 0) return raw;
+  const m1 = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (m1 && m1[1]) return 'https://lh3.googleusercontent.com/d/' + m1[1] + '=w800';
+  const m2 = raw.match(/drive\.google\.com\/(?:open|uc)\?[^#]*id=([a-zA-Z0-9_-]+)/);
+  if (m2 && m2[1]) return 'https://lh3.googleusercontent.com/d/' + m2[1] + '=w800';
+  return raw;
+}
+
+function getOrCreateImageFolder() {
+  const folders = DriveApp.getFoldersByName(DRIVE_IMAGE_FOLDER_NAME);
+  if (folders.hasNext()) return folders.next();
+  const created = DriveApp.createFolder(DRIVE_IMAGE_FOLDER_NAME);
+  try {
+    created.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (ignore) {}
+  return created;
+}
+
+function saveBase64ToDrive(base64DataUrl, filePrefix) {
+  const match = String(base64DataUrl || '').match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (!match) throw new Error('無效的圖片 Base64 格式');
+  const mimeType = match[1];
+  const ext = mimeType.indexOf('png') >= 0 ? '.png' : (mimeType.indexOf('webp') >= 0 ? '.webp' : '.jpg');
+  const bytes = Utilities.base64Decode(match[2]);
+  const blob = Utilities.newBlob(bytes, mimeType, (filePrefix || 'img') + '_' + Date.now() + ext);
+  const folder = getOrCreateImageFolder();
+  const file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  const fileId = file.getId();
+  return {
+    fileId: fileId,
+    imageUrl: 'https://lh3.googleusercontent.com/d/' + fileId + '=w800'
+  };
+}
+
+function handleUploadImageToDrive(payload) {
+  const saved = saveBase64ToDrive(payload.base64Data, payload.filename || 'product');
+  return { ok: true, fileId: saved.fileId, imageUrl: saved.imageUrl };
+}
+
+function offloadInlineImagesIfPossible(items, bannerUrl) {
+  const cleanItems = (Array.isArray(items) ? items : []).map(function(it) {
+    const copy = Object.assign({}, it);
+    if (copy.imageUrl && String(copy.imageUrl).indexOf('data:image/') === 0) {
+      try {
+        copy.imageUrl = saveBase64ToDrive(copy.imageUrl, 'item_' + (copy.id || 'img')).imageUrl;
+      } catch (ignore) {}
+    } else if (copy.imageUrl) {
+      copy.imageUrl = normalizeImageUrl(copy.imageUrl);
+    }
+    return copy;
+  });
+
+  let cleanBanner = String(bannerUrl || '').trim();
+  if (cleanBanner.indexOf('data:image/') === 0) {
+    try {
+      cleanBanner = saveBase64ToDrive(cleanBanner, 'banner').imageUrl;
+    } catch (ignore) {}
+  } else if (cleanBanner) {
+    cleanBanner = normalizeImageUrl(cleanBanner);
+  }
+
+  const itemsJsonStr = JSON.stringify(cleanItems);
+  if (itemsJsonStr.length > 48000) {
+    throw new Error('商品資料超過 Google Sheets 單格上限（50,000 字元），請確認已授權 Drive 自動存圖或改貼外部圖片網址。');
+  }
+  return { items: cleanItems, bannerUrl: cleanBanner };
+}
+
+/* ==================== 讀取全團狀態 ==================== */
+
+function handleGetState(requestedGroupId, includeAllOrders, includeTrash) {
+  const ss = getSpreadsheet();
+  ensureSchemaSafe(ss);
+
+  const groups = readSheetRows(ss.getSheetByName(SHEETS.GROUPS)).map(parseGroupRow);
+  // 預設優先選中第一個「尚未結案／未封存」的進行中團購
+  let activeGroupId = '';
+  if (requestedGroupId && groups.some(function(g) { return g.groupId === requestedGroupId; })) {
+    activeGroupId = requestedGroupId;
+  } else {
+    const firstActive = groups.find(function(g) { return !g.archived && g.stage !== 'completed'; });
+    activeGroupId = firstActive ? firstActive.groupId : (groups.length > 0 ? groups[0].groupId : '');
+  }
+
+  const rawOrders = readSheetRows(ss.getSheetByName(SHEETS.ORDERS)).map(parseOrderRow);
+  const orders = activeGroupId
+    ? rawOrders.filter(function(o) { return String(o.groupId) === activeGroupId; })
+    : [];
+
+  const payload = {
+    ok: true,
+    version: '3.0',
+    activeGroupId: activeGroupId,
+    groups: groups,
+    orders: orders,
+    syncedAt: new Date().toISOString()
+  };
+
+  if (includeAllOrders) {
+    payload.allOrders = rawOrders;
+  }
+  if (includeTrash) {
+    const trashSheet = ss.getSheetByName(SHEETS.TRASH);
+    payload.trash = trashSheet ? readSheetRows(trashSheet).map(parseTrashRow) : [];
+  }
+  return payload;
+}
+
+/* ==================== 團購主表操作 ==================== */
+
+function handleCreateGroup(ss, groupInput) {
+  const sheet = ss.getSheetByName(SHEETS.GROUPS);
+  const now = new Date().toISOString();
+  const groupId = String(groupInput.groupId || ('G' + Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyyMMddHHmmss') + '_' + Math.floor(Math.random() * 90 + 10)));
+
+  if (findGroupRow(ss, groupId)) {
+    throw new Error('團購編號 ' + groupId + ' 已存在，請重新送出。');
+  }
+
+  const processed = offloadInlineImagesIfPossible(groupInput.items, groupInput.bannerUrl);
+  const config = groupInput.config || {};
+  const stage = WORKFLOW_STAGES[groupInput.stage] ? groupInput.stage : 'open';
+  const status = WORKFLOW_STAGES[stage].locksOrders ? (stage === 'completed' ? 'completed' : 'closed') : 'open';
+
+  let passwordHash = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD_HASH');
+  if (groupInput.newAdminPassword) {
+    passwordHash = hashText(groupInput.newAdminPassword);
+    PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD_HASH', passwordHash);
+  }
+  if (!passwordHash) {
+    const existingRows = readSheetRows(sheet);
+    const anyHash = existingRows.find(function(r) { return r.adminPasswordHash; });
+    passwordHash = anyHash ? String(anyHash.adminPasswordHash) : hashText(DEFAULT_ADMIN_PASSWORD);
+  }
+
+  const record = {
+    groupId: groupId,
+    title: String(groupInput.title || '未命名團購'),
+    status: status,
+    deadline: String(groupInput.deadline || ''),
+    createdAt: now,
+    updatedAt: now,
+    adminPasswordHash: passwordHash,
+    configJson: JSON.stringify(config),
+    itemsJson: JSON.stringify(processed.items),
+    bannerUrl: processed.bannerUrl,
+    stage: stage,
+    stageNote: String(groupInput.stageNote || ''),
+    archived: Boolean(groupInput.archived)
+  };
+
+  appendObjectRow(sheet, record);
+  return { ok: true, groupId: groupId, message: '已建立新團購：' + record.title };
+}
+
+function handleUpdateGroup(ss, groupId, groupInput) {
+  const found = findGroupRow(ss, groupId);
+  if (!found) throw new Error('找不到指定的團購活動：' + groupId);
+
+  const sheet = ss.getSheetByName(SHEETS.GROUPS);
+  const current = found.data;
+  const now = new Date().toISOString();
+
+  const mergedConfig = groupInput.config !== undefined ? groupInput.config : safeJsonParse(current.configJson, {});
+  const rawItems = groupInput.items !== undefined ? groupInput.items : safeJsonParse(current.itemsJson, []);
+  const rawBanner = groupInput.bannerUrl !== undefined ? groupInput.bannerUrl : current.bannerUrl;
+  const processed = offloadInlineImagesIfPossible(rawItems, rawBanner);
+
+  let nextHash = current.adminPasswordHash;
+  if (groupInput.newAdminPassword) {
+    nextHash = hashText(groupInput.newAdminPassword);
+    PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD_HASH', nextHash);
+  }
+
+  const curStage = resolveStageFromRow(current);
+  const nextStage = groupInput.stage && WORKFLOW_STAGES[groupInput.stage] ? groupInput.stage : curStage;
+  const nextStatus = WORKFLOW_STAGES[nextStage].locksOrders ? (nextStage === 'completed' ? 'completed' : 'closed') : 'open';
+
+  const updatedObj = {
+    groupId: groupId,
+    title: groupInput.title !== undefined ? String(groupInput.title) : current.title,
+    status: nextStatus,
+    deadline: groupInput.deadline !== undefined ? String(groupInput.deadline) : current.deadline,
+    createdAt: current.createdAt || now,
+    updatedAt: now,
+    adminPasswordHash: nextHash,
+    configJson: JSON.stringify(mergedConfig),
+    itemsJson: JSON.stringify(processed.items),
+    bannerUrl: processed.bannerUrl,
+    stage: nextStage,
+    stageNote: groupInput.stageNote !== undefined ? String(groupInput.stageNote) : String(current.stageNote || ''),
+    archived: groupInput.archived !== undefined ? Boolean(groupInput.archived) : Boolean(current.archived)
+  };
+
+  updateObjectRow(sheet, found.rowIndex, updatedObj);
+
+  if (!WORKFLOW_STAGES[nextStage].locksOrders) {
+    recalculateAndDetectChanges(ss, groupId, mergedConfig, processed.items, false, null, '因團購規則調整');
+  }
+
+  return { ok: true, groupId: groupId, message: '已儲存團購設定。' };
+}
+
+/**
+ * 8 階段進度切換（修復 v2 結單重開快照死鎖 Bug M2）
+ */
+function handleSetGroupStage(ss, groupId, targetStage, stageNote, archived) {
+  const found = findGroupRow(ss, groupId);
+  if (!found) throw new Error('找不到指定的團購活動：' + groupId);
+
+  const sheet = ss.getSheetByName(SHEETS.GROUPS);
+  const current = found.data;
+  const now = new Date().toISOString();
+
+  // 相容舊版 status='archived' 傳入
+  let nextArchived = archived !== undefined ? Boolean(archived) : Boolean(current.archived);
+  let nextStage = resolveStageFromRow(current);
+  if (targetStage === 'archived') {
+    nextArchived = true;
+    nextStage = 'completed';
+  } else if (targetStage && WORKFLOW_STAGES[targetStage]) {
+    nextStage = targetStage;
+  } else if (targetStage) {
+    throw new Error('無效的團購階段：' + targetStage);
+  }
+
+  const prevStage = resolveStageFromRow(current);
+  const prevLocked = WORKFLOW_STAGES[prevStage].locksOrders;
+  const nextLocked = WORKFLOW_STAGES[nextStage].locksOrders;
+  const nextStatus = nextLocked ? (nextStage === 'completed' ? 'completed' : 'closed') : 'open';
+
+  const config = safeJsonParse(current.configJson, {});
+  const items = safeJsonParse(current.itemsJson, []);
+
+  updateObjectRow(sheet, found.rowIndex, Object.assign({}, current, {
+    status: nextStatus,
+    stage: nextStage,
+    stageNote: stageNote !== undefined ? String(stageNote) : String(current.stageNote || ''),
+    archived: nextArchived,
+    updatedAt: now
+  }));
+
+  if (!prevLocked && nextLocked) {
+    // 開放 -> 鎖定：重算並寫入鎖定快照
+    recalculateAndDetectChanges(ss, groupId, config, items, true, null, '');
+  } else if (prevLocked && !nextLocked) {
+    // 鎖定 -> 重新開放：徹底清空舊鎖定快照並重算！（修復 M2）
+    clearGroupLockedSnapshots(ss, groupId);
+    recalculateAndDetectChanges(ss, groupId, config, items, false, null, '因重新開放重算');
+  }
+
+  return {
+    ok: true,
+    groupId: groupId,
+    stage: nextStage,
+    status: nextStatus,
+    archived: nextArchived,
+    message: '已更新進度為「' + WORKFLOW_STAGES[nextStage].label + '」'
+  };
+}
+
+function clearGroupLockedSnapshots(ss, groupId) {
+  const ordersSheet = ss.getSheetByName(SHEETS.ORDERS);
+  const rows = readSheetRows(ordersSheet);
+  const headers = getSheetHeaders(ordersSheet);
+  const snapCol = headers.indexOf('lockedSnapshotJson') + 1;
+  if (snapCol <= 0) return;
+
+  rows.forEach(function(r) {
+    if (String(r.groupId) === String(groupId)) {
+      ordersSheet.getRange(r._rowIndex, snapCol).setValue('');
+    }
+  });
+}
+
+/* ==================== 訂單核心（含同名防呆、PIN、庫存、全團異動警示） ==================== */
+
+function buildSkuIndex(items) {
+  const idx = {};
+  (items || []).forEach(function(it) {
+    if (it.type === 'variants' && Array.isArray(it.variants) && it.variants.length > 0) {
+      it.variants.forEach(function(v) {
+        const key = String(it.id) + '::' + String(v.variantId);
+        idx[key] = {
+          skuKey: key,
+          name: it.name,
+          variantName: v.name || '',
+          displayName: it.name + '（' + (v.name || '') + '）',
+          price: Math.max(0, Number(v.price || 0)),
+          stockLimit: Math.max(0, Number(v.stockLimit || 0)),
+          maxPerPerson: Math.max(0, Number(v.maxPerPerson || it.maxPerPerson || 0))
+        };
+      });
+    } else {
+      const key = String(it.id);
+      idx[key] = {
+        skuKey: key,
+        name: it.name,
+        variantName: '',
+        displayName: it.name,
+        price: Math.max(0, Number(it.price || 0)),
+        stockLimit: Math.max(0, Number(it.stockLimit || 0)),
+        maxPerPerson: Math.max(0, Number(it.maxPerPerson || 0))
+      };
+    }
+  });
+  return idx;
+}
+
+function getSelSkuKey(sel) {
+  return sel.variantId ? (String(sel.itemId) + '::' + String(sel.variantId)) : String(sel.itemId);
+}
+
+function handleUpsertOrder(ss, payload) {
+  const groupId = String(payload.groupId || '').trim();
+  const foundGroup = findGroupRow(ss, groupId);
+  if (!foundGroup) throw new Error('找不到指定的團購活動。');
+
+  const isAdmin = Boolean(payload.adminPassword && verifyAdminPassword(payload.adminPassword, groupId));
+  const config = safeJsonParse(foundGroup.data.configJson, {});
+  const items = safeJsonParse(foundGroup.data.itemsJson, []);
+  const stage = resolveStageFromRow(foundGroup.data);
+  const nowIso = new Date().toISOString();
+
+  // 截止時間自動結單檢查
+  if (stage === 'open' && config.autoCloseOnDeadline && foundGroup.data.deadline && !isAdmin) {
+    const dlMs = new Date(foundGroup.data.deadline).getTime();
+    if (!isNaN(dlMs) && Date.now() >= dlMs) {
+      handleSetGroupStage(ss, groupId, 'closed', '已達預計結單時間，系統自動結單');
+      return { ok: false, code: 'AUTO_CLOSED', error: '已達預計結單時間，系統已自動結單並鎖定金額。' };
+    }
+  }
+
+  if (WORKFLOW_STAGES[stage].locksOrders && !isAdmin) {
+    return { ok: false, code: 'STAGE_LOCKED', error: '此團購目前已進入「' + WORKFLOW_STAGES[stage].label + '」並鎖定金額，無法新增或修改數量。' };
+  }
+
+  const orderInput = payload.order || {};
+  const memberName = String(orderInput.memberName || '').trim();
+  if (!memberName) throw new Error('請填寫跟單者姓名或暱稱。');
+
+  const selections = Array.isArray(orderInput.selections)
+    ? orderInput.selections.filter(function(s) { return Number(s.qty || 0) > 0; })
+    : [];
+  const isCancel = Boolean(orderInput.isCancel) || selections.length === 0;
+
+  const ordersSheet = ss.getSheetByName(SHEETS.ORDERS);
+  const allRows = readSheetRows(ordersSheet);
+  const groupRows = allRows.filter(function(r) { return String(r.groupId) === groupId; });
+
+  let existingRow = null;
+  if (orderInput.orderId) {
+    existingRow = groupRows.find(function(r) { return String(r.orderId) === String(orderInput.orderId); }) || null;
+  } else {
+    const sameName = groupRows.find(function(r) { return String(r.memberName || '').trim() === memberName; });
+    if (sameName && !payload.allowDuplicateName) {
+      return {
+        ok: false,
+        code: 'NAME_CONFLICT',
+        existingOrderId: String(sameName.orderId),
+        error: '名單中已有「' + memberName + '」的訂單，請改點「修改原訂單」或在暱稱加上區分字樣。'
+      };
+    }
+  }
+
+  // 混合 4 碼 PIN 防誤改保護
+  if (config.requirePin && !isAdmin) {
+    const pinStr = String(orderInput.pin || '').trim();
+    if (existingRow) {
+      const storedPinHash = String(existingRow.pinHash || '');
+      if (storedPinHash && hashText('PIN:' + pinStr) !== storedPinHash) {
+        return { ok: false, code: 'PIN_MISMATCH', error: '4 碼識別碼錯誤，無法修改或取消此筆訂單（若忘記請洽團主協助）。' };
+      }
+    } else if (!/^\d{4}$/.test(pinStr)) {
+      return { ok: false, code: 'PIN_REQUIRED', error: '本團已開啟防誤改保護，下單請設定 4 位數字識別碼。' };
+    }
+  }
+
+  // 庫存與每人限購檢核（防止超賣）
+  if (!isCancel) {
+    const skuIndex = buildSkuIndex(items);
+    const used = {};
+    groupRows.forEach(function(r) {
+      if (existingRow && String(r.orderId) === String(existingRow.orderId)) return;
+      safeJsonParse(r.selectionsJson, []).forEach(function(s) {
+        const k = getSelSkuKey(s);
+        used[k] = (used[k] || 0) + Math.max(0, Number(s.qty || 0));
+      });
+    });
+    const reqMap = {};
+    selections.forEach(function(s) {
+      const k = getSelSkuKey(s);
+      reqMap[k] = (reqMap[k] || 0) + Math.max(0, Math.floor(Number(s.qty || 0)));
+    });
+    Object.keys(reqMap).forEach(function(k) {
+      const sku = skuIndex[k];
+      if (!sku) throw new Error('所選品項已下架或不存在');
+      if (sku.maxPerPerson > 0 && reqMap[k] > sku.maxPerPerson) {
+        throw new Error(sku.displayName + ' 每人限購 ' + sku.maxPerPerson + ' 份');
+      }
+      if (sku.stockLimit > 0) {
+        const rem = Math.max(0, sku.stockLimit - (used[k] || 0));
+        if (reqMap[k] > rem) {
+          throw new Error(sku.displayName + ' 剩餘庫存不足（僅剩 ' + rem + ' 份）');
+        }
+      }
+    });
+  }
+
+  // 寫入前先快照全團所有已付款／待核對成員金額（修復 v2 M3）
+  const prevSnapshots = {};
+  groupRows.forEach(function(r) {
+    const o = parseOrderRow(r);
+    prevSnapshots[o.orderId] = {
+      finalAmount: Number(o.finalAmount || 0),
+      hadPayment: Boolean(o.paymentLast5 || o.paymentNote || o.paymentStatus === 'paid' || o.paymentStatus === 'pending_check')
+    };
+  });
+
+  const existing = existingRow ? parseOrderRow(existingRow) : null;
+  const orderId = existing ? existing.orderId : ('ORD_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
+  const paymentMethod = String(orderInput.paymentMethod || (existing ? existing.paymentMethod : 'bank'));
+  const paymentLast5 = orderInput.paymentLast5 !== undefined
+    ? String(orderInput.paymentLast5 || '').trim()
+    : (existing ? existing.paymentLast5 : '');
+  const paymentNote = orderInput.paymentNote !== undefined
+    ? String(orderInput.paymentNote || '').trim()
+    : (existing ? existing.paymentNote : '');
+  const hasNewReport = Boolean(orderInput.paymentReported) || Boolean(paymentLast5) || (paymentMethod !== 'bank' && Boolean(paymentNote));
+
+  // 修復 U5：新單附末五碼或付款回報直接標 pending_check
+  let nextPaymentStatus = existing ? existing.paymentStatus : ((!isCancel && hasNewReport) ? 'pending_check' : 'unpaid');
+  if (existing && existing.paymentStatus === 'unpaid' && !isCancel && hasNewReport) {
+    nextPaymentStatus = 'pending_check';
+  }
+
+  const orderObj = {
+    orderId: orderId,
+    groupId: groupId,
+    memberName: memberName,
+    contact: String(orderInput.contact !== undefined ? orderInput.contact : (existing ? existing.contact : '')),
+    selectionsJson: JSON.stringify(isCancel ? [] : selections),
+    subtotal: existing ? existing.subtotal : 0,
+    discountAmount: existing ? existing.discountAmount : 0,
+    shippingFee: existing ? existing.shippingFee : 0,
+    finalAmount: existing ? existing.finalAmount : 0,
+    paymentLast5: paymentLast5,
+    paymentStatus: nextPaymentStatus,
+    amountChanged: existing ? Boolean(existing.amountChanged) : false,
+    amountChangeNote: existing ? String(existing.amountChangeNote || '') : '',
+    lockedSnapshotJson: '',
+    note: String(orderInput.note !== undefined ? orderInput.note : (existing ? existing.note : '')),
+    createdAt: existing ? existing.createdAt : nowIso,
+    updatedAt: nowIso,
+    paymentMethod: paymentMethod,
+    paymentNote: paymentNote,
+    pickupStatus: existing ? existing.pickupStatus : 'unpicked',
+    pickedAt: existing ? existing.pickedAt : '',
+    pinHash: existing ? existing.pinHash : (orderInput.pin ? hashText('PIN:' + String(orderInput.pin).trim()) : ''),
+    manualOverride: existing ? Boolean(existing.manualOverride) : false,
+    manualFinalAmount: existing && existing.manualOverride ? existing.manualFinalAmount : ''
+  };
+
+  if (existingRow) {
+    updateObjectRow(ordersSheet, existingRow._rowIndex, orderObj);
+  } else {
+    appendObjectRow(ordersSheet, orderObj);
+  }
+
+  // 全團重算並對全體已付款／待核對團員檢查金額異動
+  const selfReason = isCancel ? '，已取消' : '，本人修改';
+  recalculateAndDetectChanges(ss, groupId, config, items, false, prevSnapshots, selfReason, orderId);
+
+  // 檢查是否觸發售罄或達標自動結單
+  let autoClosedReason = '';
+  if (stage === 'open') {
+    autoClosedReason = checkPostOrderAutoClose(ss, groupId, config, items);
+    if (autoClosedReason) {
+      handleSetGroupStage(ss, groupId, 'closed', autoClosedReason);
+    }
+  }
+
+  return {
+    ok: true,
+    orderId: orderId,
+    autoClosed: Boolean(autoClosedReason),
+    message: isCancel ? '已取消跟單並同步更新全團試算。' : '跟單已儲存並同步更新全團試算！'
+  };
+}
+
+function checkPostOrderAutoClose(ss, groupId, config, items) {
+  const rows = readSheetRows(ss.getSheetByName(SHEETS.ORDERS))
+    .filter(function(r) { return String(r.groupId) === String(groupId); })
+    .map(parseOrderRow);
+  const active = rows.filter(function(o) {
+    return (o.selections || []).some(function(s) { return Number(s.qty || 0) > 0; });
+  });
+
+  const skuIndex = buildSkuIndex(items);
+  let totalAmount = 0, totalQty = 0;
+  const used = {};
+  active.forEach(function(o) {
+    (o.selections || []).forEach(function(s) {
+      const q = Math.max(0, Number(s.qty || 0));
+      const k = getSelSkuKey(s);
+      const p = s.price !== undefined ? Number(s.price) : (skuIndex[k] ? skuIndex[k].price : 0);
+      totalAmount += q * p;
+      totalQty += q;
+      used[k] = (used[k] || 0) + q;
+    });
+  });
+
+  if (config.autoCloseOnAllSoldOut) {
+    const limitedKeys = Object.keys(skuIndex).filter(function(k) { return skuIndex[k].stockLimit > 0; });
+    if (limitedKeys.length > 0 && limitedKeys.every(function(k) { return (used[k] || 0) >= skuIndex[k].stockLimit; })) {
+      return '限量商品已全數額滿，系統自動結單';
+    }
+  }
+  if (config.autoCloseOnGoalReached && config.goalType && config.goalType !== 'none' && Number(config.goalTarget || 0) > 0) {
+    const metric = config.goalType === 'amount' ? totalAmount : (config.goalType === 'qty' ? totalQty : active.length);
+    if (metric >= Number(config.goalTarget)) {
+      return '已達成團目標上限，系統自動結單';
+    }
+  }
+  return '';
+}
+
+function handleUpdatePaymentReport(ss, payload) {
+  const groupId = String(payload.groupId || '').trim();
+  const orderId = String(payload.orderId || '').trim();
+  if (!orderId) throw new Error('缺少訂單編號。');
+
+  const ordersSheet = ss.getSheetByName(SHEETS.ORDERS);
+  const found = findOrderRow(ordersSheet, orderId);
+  if (!found || String(found.data.groupId) !== groupId) {
+    throw new Error('找不到指定的跟單紀錄。');
+  }
+
+  const current = parseOrderRow(found.data);
+  const nextMethod = String(payload.paymentMethod || current.paymentMethod || 'bank');
+  const nextLast5 = payload.paymentLast5 !== undefined ? String(payload.paymentLast5 || '').trim() : current.paymentLast5;
+  const nextPayNote = payload.paymentNote !== undefined ? String(payload.paymentNote || '').trim() : current.paymentNote;
+  const nextStatus = current.paymentStatus === 'paid' ? 'paid' : 'pending_check';
+
+  updateObjectRow(ordersSheet, found.rowIndex, Object.assign({}, found.data, {
+    paymentMethod: nextMethod,
+    paymentLast5: nextLast5,
+    paymentNote: nextPayNote,
+    paymentStatus: nextStatus,
+    updatedAt: new Date().toISOString()
+  }));
+
+  return { ok: true, orderId: orderId, message: '已更新付款回報，待團主核對。' };
+}
+
+function handleUpdateOrderStatus(ss, payload) {
+  const orderId = String(payload.orderId || '').trim();
+  const ordersSheet = ss.getSheetByName(SHEETS.ORDERS);
+  const found = findOrderRow(ordersSheet, orderId);
+  if (!found) throw new Error('找不到指定訂單：' + orderId);
+
+  const next = Object.assign({}, found.data);
+  if (payload.paymentStatus) next.paymentStatus = String(payload.paymentStatus);
+  if (payload.paymentMethod) next.paymentMethod = String(payload.paymentMethod);
+  if (payload.pickupStatus) {
+    next.pickupStatus = String(payload.pickupStatus);
+    next.pickedAt = payload.pickupStatus === 'picked' ? new Date().toISOString() : '';
+  }
+  if (payload.clearAmountChanged) {
+    next.amountChanged = false;
+    next.amountChangeNote = '';
+  }
+  if (payload.clearManualOverride) {
+    next.manualOverride = false;
+    next.manualFinalAmount = '';
+  } else if (payload.manualFinalAmount !== undefined && payload.manualFinalAmount !== '' && !isNaN(Number(payload.manualFinalAmount))) {
+    const manualVal = Number(payload.manualFinalAmount);
+    next.finalAmount = manualVal;
+    next.manualOverride = true;
+    next.manualFinalAmount = manualVal;
+    const snap = safeJsonParse(next.lockedSnapshotJson, {});
+    if (snap && snap.locked) {
+      snap.finalAmount = manualVal;
+      next.lockedSnapshotJson = JSON.stringify(snap);
+    }
+  }
+  next.updatedAt = new Date().toISOString();
+  updateObjectRow(ordersSheet, found.rowIndex, next);
+
+  // 若解除手動覆寫且未結單，重新計算
+  if (payload.clearManualOverride) {
+    const fg = findGroupRow(ss, String(next.groupId));
+    if (fg && !WORKFLOW_STAGES[resolveStageFromRow(fg.data)].locksOrders) {
+      recalculateAndDetectChanges(ss, String(next.groupId), safeJsonParse(fg.data.configJson, {}), safeJsonParse(fg.data.itemsJson, []), false, null, '');
+    }
+  }
+  return { ok: true, orderId: orderId };
+}
+
+/* ==================== 軟刪除回收桶與還原 ==================== */
+
+function handleSoftDeleteOrder(ss, groupId, orderId) {
+  const ordersSheet = ss.getSheetByName(SHEETS.ORDERS);
+  const found = findOrderRow(ordersSheet, orderId);
+  if (!found) throw new Error('找不到指定的訂單：' + orderId);
+
+  const prevSnapshots = {};
+  readSheetRows(ordersSheet).filter(function(r) { return String(r.groupId) === String(groupId); }).forEach(function(r) {
+    const o = parseOrderRow(r);
+    prevSnapshots[o.orderId] = {
+      finalAmount: Number(o.finalAmount || 0),
+      hadPayment: Boolean(o.paymentLast5 || o.paymentNote || o.paymentStatus === 'paid' || o.paymentStatus === 'pending_check')
+    };
+  });
+
+  const trashId = 'TRASH_O_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+  appendObjectRow(ss.getSheetByName(SHEETS.TRASH), {
+    trashId: trashId,
+    entityType: 'order',
+    groupId: String(found.data.groupId),
+    deletedAt: new Date().toISOString(),
+    payloadJson: JSON.stringify(parseOrderRow(found.data))
+  });
+
+  ordersSheet.deleteRow(found.rowIndex);
+
+  const fg = findGroupRow(ss, groupId);
+  if (fg && !WORKFLOW_STAGES[resolveStageFromRow(fg.data)].locksOrders) {
+    recalculateAndDetectChanges(ss, groupId, safeJsonParse(fg.data.configJson, {}), safeJsonParse(fg.data.itemsJson, []), false, prevSnapshots, '，因他單刪除變動');
+  }
+  return { ok: true, orderId: orderId, trashId: trashId, message: '已移至回收桶（可隨時還原）' };
+}
+
+function handleSoftDeleteGroup(ss, groupId) {
+  const fg = findGroupRow(ss, groupId);
+  if (!fg) throw new Error('找不到指定的團購活動：' + groupId);
+
+  const ordersSheet = ss.getSheetByName(SHEETS.ORDERS);
+  const groupOrders = readSheetRows(ordersSheet)
+    .filter(function(r) { return String(r.groupId) === String(groupId); })
+    .map(parseOrderRow);
+
+  const trashId = 'TRASH_G_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+  appendObjectRow(ss.getSheetByName(SHEETS.TRASH), {
+    trashId: trashId,
+    entityType: 'group',
+    groupId: groupId,
+    deletedAt: new Date().toISOString(),
+    payloadJson: JSON.stringify({ group: parseGroupRow(fg.data), adminPasswordHash: fg.data.adminPasswordHash || '', orders: groupOrders })
+  });
+
+  ss.getSheetByName(SHEETS.GROUPS).deleteRow(fg.rowIndex);
+  deleteRowsByGroupId(ordersSheet, groupId);
+  return { ok: true, groupId: groupId, trashId: trashId, message: '已將整團移至回收桶（含 ' + groupOrders.length + ' 筆訂單，可隨時還原）' };
+}
+
+function handleRestoreTrash(ss, trashId) {
+  const trashSheet = ss.getSheetByName(SHEETS.TRASH);
+  const rows = readSheetRows(trashSheet);
+  const target = rows.find(function(r) { return String(r.trashId) === String(trashId); });
+  if (!target) throw new Error('回收桶中找不到該筆項目。');
+
+  const entry = parseTrashRow(target);
+  if (entry.entityType === 'order') {
+    const o = entry.payload;
+    appendObjectRow(ss.getSheetByName(SHEETS.ORDERS), orderObjectToSheetRecord(o));
+    const fg = findGroupRow(ss, o.groupId);
+    if (fg && !WORKFLOW_STAGES[resolveStageFromRow(fg.data)].locksOrders) {
+      recalculateAndDetectChanges(ss, o.groupId, safeJsonParse(fg.data.configJson, {}), safeJsonParse(fg.data.itemsJson, []), false, null, '');
+    }
+  } else if (entry.entityType === 'group') {
+    const g = entry.payload.group;
+    appendObjectRow(ss.getSheetByName(SHEETS.GROUPS), {
+      groupId: g.groupId,
+      title: g.title,
+      status: g.status,
+      deadline: g.deadline || '',
+      createdAt: g.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      adminPasswordHash: entry.payload.adminPasswordHash || PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD_HASH') || '',
+      configJson: JSON.stringify(g.config || {}),
+      itemsJson: JSON.stringify(g.items || []),
+      bannerUrl: g.bannerUrl || '',
+      stage: g.stage || 'open',
+      stageNote: g.stageNote || '',
+      archived: Boolean(g.archived)
+    });
+    const ordersSheet = ss.getSheetByName(SHEETS.ORDERS);
+    (entry.payload.orders || []).forEach(function(o) {
+      appendObjectRow(ordersSheet, orderObjectToSheetRecord(o));
+    });
+  }
+
+  trashSheet.deleteRow(target._rowIndex);
+  return { ok: true, message: '已從回收桶完整還原！' };
+}
+
+function handlePurgeTrash(ss, trashId) {
+  const trashSheet = ss.getSheetByName(SHEETS.TRASH);
+  if (trashId === 'ALL') {
+    const lastRow = trashSheet.getLastRow();
+    if (lastRow > 1) trashSheet.deleteRows(2, lastRow - 1);
+    return { ok: true, message: '已永久清空回收桶。' };
+  }
+  const rows = readSheetRows(trashSheet);
+  const target = rows.find(function(r) { return String(r.trashId) === String(trashId); });
+  if (!target) throw new Error('找不到該筆回收桶項目。');
+  trashSheet.deleteRow(target._rowIndex);
+  return { ok: true, message: '已永久移除該筆紀錄。' };
+}
+
+/* ==================== 同構重算與全團異動偵測核心 ==================== */
+
+function recalculateAndDetectChanges(ss, groupId, config, items, lockSnapshot, prevSnapshots, selfReason, selfOrderId) {
+  const ordersSheet = ss.getSheetByName(SHEETS.ORDERS);
+  const rows = readSheetRows(ordersSheet);
+  const targetRows = rows.filter(function(r) { return String(r.groupId) === String(groupId); });
+  if (targetRows.length === 0) return;
+
+  const skuIndex = buildSkuIndex(items);
+  const roundMode = config.roundMode === 'decimal' ? 'decimal' : (config.roundMode === 'ceil' ? 'ceil' : 'round');
+  const decimals = Number(config.decimals || 1);
+  const calcOrder = config.calcOrder === 'independent' ? 'independent' : 'discount_first';
+  const splitMode = config.shippingSplitMode || 'by_amount';
+  const totalShipping = Math.max(0, Number(config.totalShipping || 0));
+  const freeThreshold = Math.max(0, Number(config.freeShippingThreshold || 0));
+  const freeQtyThreshold = Math.max(0, Number(config.freeShippingQtyThreshold || 0));
+  const discountType = config.discountType || 'none';
+  const discountThreshold = Math.max(0, Number(config.discountThreshold || 0));
+  const discountValue = Math.max(0, Number(config.discountValue || 0));
+  const goalType = config.goalType || 'none';
+  const goalTarget = Math.max(0, Number(config.goalTarget || 0));
+  const unlockDiscountOnGoal = Boolean(config.unlockDiscountOnGoal);
+
+  const parsed = targetRows.map(function(r) {
+    const o = parseOrderRow(r);
+    let subtotal = 0, totalQty = 0;
+    (o.selections || []).forEach(function(sel) {
+      const q = Math.max(0, Number(sel.qty || 0));
+      const k = getSelSkuKey(sel);
+      const p = sel.price !== undefined ? Number(sel.price) : (skuIndex[k] ? skuIndex[k].price : 0);
+      subtotal += q * p;
+      totalQty += q;
+    });
+    return { rowIndex: r._rowIndex, raw: r, order: o, subtotal: subtotal, totalQty: totalQty, hasActive: subtotal > 0 || totalQty > 0 };
+  });
+
+  const groupSubtotal = parsed.reduce(function(acc, p) { return acc + (p.hasActive ? p.subtotal : 0); }, 0);
+  const groupQty = parsed.reduce(function(acc, p) { return acc + (p.hasActive ? p.totalQty : 0); }, 0);
+  const activeCount = parsed.filter(function(p) { return p.hasActive; }).length;
+
+  let goalReached = true;
+  if (goalType !== 'none' && goalTarget > 0) {
+    const metric = goalType === 'amount' ? groupSubtotal : (goalType === 'qty' ? groupQty : activeCount);
+    goalReached = metric >= goalTarget;
+  }
+
+  let groupDiscount = 0;
+  if (groupSubtotal > 0 && (!unlockDiscountOnGoal || goalReached)) {
+    if (discountType === 'threshold_off' && groupSubtotal >= discountThreshold) {
+      groupDiscount = Math.min(groupSubtotal, discountValue);
+    } else if (discountType === 'qty_threshold_off' && groupQty >= discountThreshold) {
+      groupDiscount = Math.min(groupSubtotal, discountValue);
+    } else if (discountType === 'percent_off' && (discountThreshold <= 0 || groupSubtotal >= discountThreshold)) {
+      groupDiscount = Math.min(groupSubtotal, groupSubtotal * (Math.min(100, discountValue) / 100));
+    } else if (discountType === 'fixed_group_off') {
+      groupDiscount = Math.min(groupSubtotal, discountValue);
+    }
+  }
+
+  const afterDiscountGroup = Math.max(0, groupSubtotal - groupDiscount);
+  const freeBasis = calcOrder === 'discount_first' ? afterDiscountGroup : groupSubtotal;
+  const isFreeShipping = activeCount > 0 && (
+    (freeThreshold > 0 && freeBasis >= freeThreshold) ||
+    (freeQtyThreshold > 0 && groupQty >= freeQtyThreshold)
+  );
+  const effectiveShipping = isFreeShipping ? 0 : totalShipping;
+
+  parsed.forEach(function(p) {
+    const existingSnap = p.order.lockedSnapshot;
+    if (existingSnap && existingSnap.locked && !lockSnapshot) return;
+
+    let finalSubtotal = 0, finalDiscount = 0, finalShipping = 0, finalAmount = 0;
+    if (p.hasActive) {
+      const discShare = groupSubtotal > 0 ? (p.subtotal / groupSubtotal) * groupDiscount : 0;
+      const netSub = Math.max(0, p.subtotal - discShare);
+      let shipShare = 0;
+      if (effectiveShipping > 0) {
+        if (splitMode === 'per_head') shipShare = activeCount > 0 ? effectiveShipping / activeCount : 0;
+        else if (splitMode === 'by_qty') shipShare = groupQty > 0 ? (p.totalQty / groupQty) * effectiveShipping : 0;
+        else if (splitMode === 'fixed') shipShare = effectiveShipping;
+        else {
+          const weightBasis = calcOrder === 'discount_first' ? afterDiscountGroup : groupSubtotal;
+          const myWeight = calcOrder === 'discount_first' ? netSub : p.subtotal;
+          shipShare = weightBasis > 0 ? (myWeight / weightBasis) * effectiveShipping : 0;
+        }
+      }
+      finalSubtotal = applyRound(p.subtotal, roundMode, decimals);
+      finalDiscount = applyRound(discShare, roundMode, decimals);
+      finalShipping = applyRound(shipShare, roundMode, decimals);
+      finalAmount = p.order.manualOverride && p.order.manualFinalAmount !== ''
+        ? Number(p.order.manualFinalAmount)
+        : applyRound(netSub + shipShare, roundMode, decimals);
+    }
+
+    const updated = Object.assign({}, p.raw, {
+      subtotal: finalSubtotal,
+      discountAmount: finalDiscount,
+      shippingFee: finalShipping,
+      finalAmount: finalAmount
+    });
+
+    if (lockSnapshot) {
+      updated.lockedSnapshotJson = JSON.stringify({
+        locked: true,
+        lockedAt: new Date().toISOString(),
+        subtotal: finalSubtotal,
+        discountAmount: finalDiscount,
+        shippingFee: finalShipping,
+        finalAmount: finalAmount
+      });
+    }
+
+    // 【修復 M3】全團比對：只要任何已付款／待核對成員的應付金額變動，立刻標記警示
+    if (prevSnapshots && prevSnapshots[p.order.orderId]) {
+      const prev = prevSnapshots[p.order.orderId];
+      if (prev.hadPayment && Math.abs(finalAmount - prev.finalAmount) > 0.0001) {
+        const reason = (selfOrderId && p.order.orderId === selfOrderId) ? (selfReason || '，本人修改') : '，因全團分攤變動';
+        updated.paymentStatus = 'pending_check';
+        updated.amountChanged = true;
+        updated.amountChangeNote = '金額有異動（原 $' + prev.finalAmount + ' → 現 $' + finalAmount + reason + '）';
+      }
+    }
+
+    updateObjectRow(ordersSheet, p.rowIndex, updated);
+  });
+}
+
+function applyRound(val, mode, decimals) {
+  const num = Number(val || 0);
+  if (!isFinite(num) || isNaN(num)) return 0;
+  if (mode === 'decimal') {
+    const factor = Math.pow(10, Math.min(4, Math.max(1, decimals || 1)));
+    return Math.round(num * factor) / factor;
+  }
+  if (mode === 'ceil') return Math.ceil(num - 1e-9);
+  return Math.round(num);
+}
+
+/* ==================== 備份匯出與去重還原（修復 M4） ==================== */
+
+function handleGetFullBackup(ss) {
+  const groups = readSheetRows(ss.getSheetByName(SHEETS.GROUPS)).map(parseGroupRow);
+  const orders = readSheetRows(ss.getSheetByName(SHEETS.ORDERS)).map(parseOrderRow);
+  const trashSheet = ss.getSheetByName(SHEETS.TRASH);
+  const trash = trashSheet ? readSheetRows(trashSheet).map(parseTrashRow) : [];
+  return {
+    ok: true,
+    backup: {
+      version: '3.0',
+      exportedAt: new Date().toISOString(),
+      groups: groups,
+      orders: orders,
+      trash: trash
+    }
+  };
+}
+
+function handleImportBackup(ss, backup) {
+  const groups = Array.isArray(backup.groups) ? backup.groups : [];
+  const orders = Array.isArray(backup.orders) ? backup.orders : [];
+  if (groups.length === 0) throw new Error('備份檔中沒有可匯入的團購資料。');
+
+  const groupSheet = ss.getSheetByName(SHEETS.GROUPS);
+  const orderSheet = ss.getSheetByName(SHEETS.ORDERS);
+  const defaultHash = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD_HASH') || hashText(DEFAULT_ADMIN_PASSWORD);
+
+  groups.forEach(function(g) {
+    const existing = findGroupRow(ss, String(g.groupId));
+    const rec = {
+      groupId: String(g.groupId),
+      title: String(g.title || '匯入團購'),
+      status: String(g.status || 'open'),
+      deadline: String(g.deadline || ''),
+      createdAt: String(g.createdAt || new Date().toISOString()),
+      updatedAt: new Date().toISOString(),
+      adminPasswordHash: String(g.adminPasswordHash || (existing ? existing.data.adminPasswordHash : defaultHash)),
+      configJson: JSON.stringify(g.config || safeJsonParse(g.configJson, {})),
+      itemsJson: JSON.stringify(g.items || safeJsonParse(g.itemsJson, [])),
+      bannerUrl: normalizeImageUrl(g.bannerUrl || ''),
+      stage: String(g.stage || (g.status === 'closed' ? 'closed' : 'open')),
+      stageNote: String(g.stageNote || ''),
+      archived: Boolean(g.archived)
+    };
+    if (existing) updateObjectRow(groupSheet, existing.rowIndex, rec);
+    else appendObjectRow(groupSheet, rec);
+  });
+
+  // 依 orderId 去重覆寫，絕不重複倍增！
+  let inserted = 0, updated = 0;
+  orders.forEach(function(o) {
+    const existing = o.orderId ? findOrderRow(orderSheet, String(o.orderId)) : null;
+    const rec = orderObjectToSheetRecord(o);
+    if (existing) {
+      updateObjectRow(orderSheet, existing.rowIndex, rec);
+      updated++;
+    } else {
+      appendObjectRow(orderSheet, rec);
+      inserted++;
+    }
+  });
+
+  return { ok: true, importedGroups: groups.length, insertedOrders: inserted, updatedOrders: updated };
+}
+
+/* ==================== 向下相容保留：留言與投票 ==================== */
+
+function handleAddMessage(ss, payload) {
+  const sheet = ss.getSheetByName(SHEETS.MESSAGES);
+  if (!sheet) return { ok: true };
+  const msgId = 'MSG_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+  const isAdmin = Boolean(payload.isAdmin && payload.adminPassword && verifyAdminPassword(payload.adminPassword, payload.groupId));
+  sheet.appendRow([msgId, String(payload.groupId || ''), String(payload.authorName || ''), String(payload.content || ''), isAdmin, new Date().toISOString()]);
+  return { ok: true, messageId: msgId };
+}
+
+function handleCreatePoll(ss, payload) {
+  const sheet = ss.getSheetByName(SHEETS.POLLS);
+  if (!sheet) return { ok: true };
+  const pollId = 'POLL_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+  const options = Array.isArray(payload.options) ? payload.options : [];
+  const votes = {};
+  options.forEach(function(_, i) { votes[String(i)] = 0; });
+  sheet.appendRow([pollId, String(payload.groupId || ''), String(payload.question || ''), JSON.stringify(options), JSON.stringify(votes), new Date().toISOString()]);
+  return { ok: true, pollId: pollId };
+}
+
+function handleVotePoll(ss, payload) {
+  const sheet = ss.getSheetByName(SHEETS.POLLS);
+  if (!sheet) return { ok: true };
+  const rows = readSheetRows(sheet);
+  const target = rows.find(function(r) { return String(r.pollId) === String(payload.pollId); });
+  if (!target) throw new Error('找不到指定投票');
+  const votes = safeJsonParse(target.votesJson, {});
+  const idx = String(payload.optionIndex);
+  votes[idx] = Number(votes[idx] || 0) + 1;
+  sheet.getRange(target._rowIndex, 5).setValue(JSON.stringify(votes));
+  return { ok: true, votes: votes };
+}
+
+/* ==================== 資料表欄位對映輔助函式 ==================== */
+
+function getSheetHeaders(sheet) {
+  const lastCol = sheet.getLastColumn();
+  if (lastCol < 1 || sheet.getLastRow() < 1) return [];
+  return sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) { return String(h || '').trim(); });
+}
+
+function readSheetRows(sheet) {
+  if (!sheet) return [];
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  if (lastRow < 2 || lastCol < 1) return [];
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  const values = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+  return values.map(function(arr, idx) {
+    const obj = { _rowIndex: idx + 2 };
+    headers.forEach(function(h, cIdx) {
+      obj[String(h).trim()] = arr[cIdx];
+    });
+    return obj;
+  });
+}
+
+function appendObjectRow(sheet, obj) {
+  const headers = getSheetHeaders(sheet);
+  const row = headers.map(function(h) {
+    if (h === 'paymentLast5') return obj[h] !== undefined && obj[h] !== null ? String(obj[h]) : '';
+    return obj[h] !== undefined ? obj[h] : '';
+  });
+  sheet.appendRow(row);
+  const last5Idx = headers.indexOf('paymentLast5');
+  if (last5Idx >= 0) {
+    const rIdx = sheet.getLastRow();
+    const cell = sheet.getRange(rIdx, last5Idx + 1);
+    cell.setNumberFormat('@');
+    cell.setValue(String(obj.paymentLast5 || ''));
+  }
+}
+
+function updateObjectRow(sheet, rowIndex, obj) {
+  const headers = getSheetHeaders(sheet);
+  const row = headers.map(function(h) {
+    if (h === 'paymentLast5') return obj[h] !== undefined && obj[h] !== null ? String(obj[h]) : '';
+    return obj[h] !== undefined ? obj[h] : '';
+  });
+  const range = sheet.getRange(rowIndex, 1, 1, headers.length);
+  range.setValues([row]);
+  const last5Idx = headers.indexOf('paymentLast5');
+  if (last5Idx >= 0) {
+    const cell = sheet.getRange(rowIndex, last5Idx + 1);
+    cell.setNumberFormat('@');
+    cell.setValue(String(obj.paymentLast5 || ''));
+  }
+}
+
+function findGroupRow(ss, groupId) {
+  if (!groupId) return null;
+  const rows = readSheetRows(ss.getSheetByName(SHEETS.GROUPS));
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i].groupId) === String(groupId)) return { rowIndex: rows[i]._rowIndex, data: rows[i] };
+  }
+  return null;
+}
+
+function findOrderRow(ordersSheet, orderId) {
+  const rows = readSheetRows(ordersSheet);
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i].orderId) === String(orderId)) return { rowIndex: rows[i]._rowIndex, data: rows[i] };
+  }
+  return null;
+}
+
+function deleteRowsByGroupId(sheet, groupId) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return;
+  const headers = getSheetHeaders(sheet);
+  const gidIdx = headers.indexOf('groupId');
+  if (gidIdx < 0) return;
+  const values = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
+  for (let r = values.length - 1; r >= 0; r--) {
+    if (String(values[r][gidIdx]) === String(groupId)) {
+      sheet.deleteRow(r + 2);
+    }
+  }
+}
+
+function resolveStageFromRow(r) {
+  const explicit = String(r.stage || '').trim();
+  if (explicit && WORKFLOW_STAGES[explicit]) return explicit;
+  const st = String(r.status || 'open').trim();
+  if (st === 'closed') return 'closed';
+  if (st === 'archived' || st === 'completed') return 'completed';
+  return 'open';
+}
+
+function parseGroupRow(r) {
+  const items = safeJsonParse(r.itemsJson, []).map(function(it) {
+    return Object.assign({}, it, {
+      type: it.type || (Array.isArray(it.variants) && it.variants.length > 0 ? 'variants' : 'single'),
+      imageUrl: normalizeImageUrl(it.imageUrl || '')
+    });
+  });
+  const stage = resolveStageFromRow(r);
+  return {
+    groupId: String(r.groupId || ''),
+    title: String(r.title || ''),
+    status: String(r.status || 'open'),
+    stage: stage,
+    stageNote: String(r.stageNote || ''),
+    archived: Boolean(r.archived) || String(r.status) === 'archived',
+    deadline: String(r.deadline || ''),
+    createdAt: String(r.createdAt || ''),
+    updatedAt: String(r.updatedAt || ''),
+    config: safeJsonParse(r.configJson, {}),
+    items: items,
+    bannerUrl: normalizeImageUrl(r.bannerUrl || '')
+  };
+}
+
+function parseOrderRow(r) {
+  // 處理舊表單可能將 11111 存為數字 11111 或 11111.0 的相容轉換
+  let rawLast5 = r.paymentLast5;
+  if (typeof rawLast5 === 'number') {
+    rawLast5 = String(Math.round(rawLast5));
+  } else {
+    rawLast5 = String(rawLast5 || '').trim().replace(/\.0$/, '');
+  }
+  return {
+    orderId: String(r.orderId || ''),
+    groupId: String(r.groupId || ''),
+    memberName: String(r.memberName || ''),
+    contact: String(r.contact || ''),
+    selections: safeJsonParse(r.selectionsJson, []),
+    subtotal: Number(r.subtotal || 0),
+    discountAmount: Number(r.discountAmount || 0),
+    shippingFee: Number(r.shippingFee || 0),
+    finalAmount: Number(r.finalAmount || 0),
+    paymentLast5: rawLast5,
+    paymentStatus: String(r.paymentStatus || 'unpaid'),
+    amountChanged: Boolean(r.amountChanged),
+    amountChangeNote: String(r.amountChangeNote || ''),
+    lockedSnapshot: safeJsonParse(r.lockedSnapshotJson, null),
+    note: String(r.note || ''),
+    createdAt: String(r.createdAt || ''),
+    updatedAt: String(r.updatedAt || ''),
+    paymentMethod: String(r.paymentMethod || 'bank'),
+    paymentNote: String(r.paymentNote || ''),
+    pickupStatus: String(r.pickupStatus || 'unpicked'),
+    pickedAt: String(r.pickedAt || ''),
+    pinHash: String(r.pinHash || ''),
+    hasPin: Boolean(r.pinHash),
+    manualOverride: Boolean(r.manualOverride),
+    manualFinalAmount: r.manualFinalAmount !== '' && r.manualFinalAmount !== undefined ? Number(r.manualFinalAmount) : ''
+  };
+}
+
+function orderObjectToSheetRecord(o) {
+  return {
+    orderId: String(o.orderId || ('ORD_' + Date.now() + '_' + Math.floor(Math.random() * 1000))),
+    groupId: String(o.groupId || ''),
+    memberName: String(o.memberName || ''),
+    contact: String(o.contact || ''),
+    selectionsJson: JSON.stringify(o.selections || safeJsonParse(o.selectionsJson, [])),
+    subtotal: Number(o.subtotal || 0),
+    discountAmount: Number(o.discountAmount || 0),
+    shippingFee: Number(o.shippingFee || 0),
+    finalAmount: Number(o.finalAmount || 0),
+    paymentLast5: String(o.paymentLast5 || '').replace(/\.0$/, ''),
+    paymentStatus: String(o.paymentStatus || 'unpaid'),
+    amountChanged: Boolean(o.amountChanged),
+    amountChangeNote: String(o.amountChangeNote || ''),
+    lockedSnapshotJson: o.lockedSnapshot ? JSON.stringify(o.lockedSnapshot) : String(o.lockedSnapshotJson || ''),
+    note: String(o.note || ''),
+    createdAt: String(o.createdAt || new Date().toISOString()),
+    updatedAt: String(o.updatedAt || new Date().toISOString()),
+    paymentMethod: String(o.paymentMethod || 'bank'),
+    paymentNote: String(o.paymentNote || ''),
+    pickupStatus: String(o.pickupStatus || 'unpicked'),
+    pickedAt: String(o.pickedAt || ''),
+    pinHash: String(o.pinHash || ''),
+    manualOverride: Boolean(o.manualOverride),
+    manualFinalAmount: o.manualOverride && o.manualFinalAmount !== '' ? Number(o.manualFinalAmount) : ''
+  };
+}
+
+function parseTrashRow(r) {
+  return {
+    trashId: String(r.trashId || ''),
+    entityType: String(r.entityType || 'order'),
+    groupId: String(r.groupId || ''),
+    deletedAt: String(r.deletedAt || ''),
+    payload: safeJsonParse(r.payloadJson, {})
+  };
+}
+
+function safeJsonParse(str, fallback) {
+  if (typeof str === 'object' && str !== null) return str;
+  if (!str) return fallback;
+  try { return JSON.parse(String(str)); } catch (e) { return fallback; }
+}
+
+function respond(obj, callback) {
+  const jsonStr = JSON.stringify(obj);
+  if (callback && /^[a-zA-Z0-9_$.]+$/.test(callback)) {
+    return ContentService.createTextOutput(callback + '(' + jsonStr + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(jsonStr).setMimeType(ContentService.MimeType.JSON);
+}

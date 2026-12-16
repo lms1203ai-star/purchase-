@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>專案地圖檢視器｜Project Map Viewer</title>
+  <style>
+    :root {
+      --bg: #141110;
+      --surface: #1d1817;
+      --surface-2: #251f1d;
+      --surface-3: #2e2624;
+      --border: #362d2a;
+      --border-soft: #2a2220;
+      --text: #f3ede9;
+      --text-dim: #b5aba5;
+      --text-muted: #847a74;
+
+      --rose: #f2a7b8;
+      --rose-strong: #eb6f92;
+      --cyan: #58cfd8;
+      --amber: #e2a946;
+      --danger: #eb6f92;
+      --green: #69d2a2;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
+
+    /* Loader Bar */
+    .loader-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      font-size: 0.82rem;
+    }
+    .loader-bar.is-dragover {
+      border-color: var(--rose);
+      background: #2b1f22;
+    }
+    .loader-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-dim);
+      min-width: 0;
+    }
+    .file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text);
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: var(--surface-3); border-color: var(--rose); }
+    .btn-rose {
+      background: var(--rose);
+      color: #1c1315;
+      border-color: var(--rose);
+    }
+    .btn-rose:hover { background: #f7bdca; }
+
+    /* Header */
+    .meta-eyebrow {
+      font-size: 0.82rem;
+      color: var(--rose);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 6px;
+    }
+    h1.hero-title {
+      margin: 0 0 10px;
+      font-size: clamp(1.4rem, 4.2vw, 2rem);
+      line-height: 1.28;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .hero-goal {
+      margin: 0 0 18px;
+      font-size: 0.92rem;
+      color: var(--text-dim);
+    }
+
+    /* 7 KPI Counters */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 720px) {
+      .kpi-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .kpi-item {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .kpi-num {
+      font-size: 1.55rem;
+      font-weight: 800;
+      line-height: 1.15;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-lbl {
+      margin-top: 4px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+    .kpi-item.has-alert .kpi-num { color: var(--rose-strong); }
+
+    /* Top 3 Navigation Tabs */
+    .main-tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      overflow-x: auto;
+    }
+    .main-tab {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-dim);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .main-tab.active {
+      background: var(--rose);
+      color: #1c1315;
+      border-color: var(--rose);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Filter Pills */
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .filter-pill {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-dim);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .filter-pill.active {
+      background: var(--rose);
+      color: #1a1214;
+      border-color: var(--rose);
+    }
+    .filter-pill.toggle-on {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    /* Legend */
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+    .legend-chip.is-progress { border-color: var(--amber); color: #f5d38d; }
+    .legend-chip.is-blocked { border-color: var(--rose-strong); color: #ffb3c6; }
+    .legend-chip.is-confirm { border-style: dashed; border-color: var(--text-muted); }
+    .legend-chip.is-current { border: 2px solid var(--rose); color: #ffffff; }
+
+    /* Status Icons */
+    .st-icon {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .st-done { background: var(--cyan); }
+    .st-in_progress {
+      border: 1.5px solid var(--amber);
+      background: linear-gradient(90deg, var(--amber) 50%, transparent 50%);
+    }
+    .st-pending { border: 1.5px solid var(--text-muted); background: transparent; }
+    .st-blocked { background: var(--rose-strong); }
+    .st-needs_confirm { border: 1.5px dashed var(--text-dim); background: transparent; }
+    .st-deleted {
+      border: 1.5px solid #665b57;
+      background: repeating-linear-gradient(45deg, #665b57, #665b57 2px, transparent 2px, transparent 4px);
+    }
+
+    /* Phase Cards */
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .phase-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .phase-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    .phase-bar-wrap {
+      flex: 1;
+      height: 7px;
+      background: var(--surface-3);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .phase-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3daeb8, var(--cyan));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .phase-pct {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+      min-width: 38px;
+      text-align: right;
+    }
+    .phase-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin: -4px 0 12px;
+    }
+
+    /* Node Groups & Pills */
+    .node-group {
+      margin: 10px 0 12px;
+      padding-left: 12px;
+      border-left: 2px solid var(--border);
+    }
+    .node-group-head {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nodes-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+    .node-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      text-align: left;
+    }
+    .node-pill:hover {
+      background: var(--surface-3);
+      transform: translateY(-1px);
+    }
+    .node-pill.st-in_progress-pill { border-color: var(--amber); }
+    .node-pill.st-blocked-pill { border-color: var(--rose-strong); background: #29171c; }
+    .node-pill.st-needs_confirm-pill { border-style: dashed; border-color: #9b8e88; }
+    .node-pill.st-deleted-pill { opacity: 0.55; text-decoration: line-through; }
+    .node-pill.is-current-pill {
+      box-shadow: 0 0 0 2px var(--rose);
+      border-color: var(--rose);
+    }
+    .node-pct {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .node-q-badge {
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #3a232a;
+      color: var(--rose);
+      font-weight: 700;
+    }
+
+    /* Architecture & SOP Cards */
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .info-card h2 {
+      margin: 0 0 10px;
+      font-size: 1.02rem;
+      color: var(--rose);
+    }
+    .layer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .layer-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+    .layer-box h3 {
+      margin: 0 0 8px;
+      font-size: 0.86rem;
+      color: var(--cyan);
+    }
+    .clean-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.84rem;
+      color: var(--text-dim);
+    }
+    .clean-list li { margin-bottom: 5px; }
+
+    .decision-item {
+      background: var(--surface-2);
+      border-left: 3px solid var(--rose);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+    }
+    .decision-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface-3);
+      color: var(--cyan);
+      margin-right: 6px;
+    }
+
+    /* Changelog */
+    .log-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 8px;
+    }
+    .log-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .log-type {
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.72rem;
+      background: var(--surface-3);
+      color: var(--cyan);
+    }
+    .log-type.type-delete { color: var(--rose-strong); }
+    .log-type.type-blocker { color: var(--rose-strong); }
+    .log-type.type-confirm { color: var(--amber); }
+    .log-node-link {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--rose);
+      background: #2b1d21;
+      border: 1px solid #492a33;
+      padding: 1px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .log-summary {
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+
+    /* Modal Drawer */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 620px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+    .modal-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .modal-title {
+      margin: 4px 0 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .detail-sec {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-soft);
+    }
+    .detail-sec h4 {
+      margin: 0 0 6px;
+      font-size: 0.8rem;
+      color: var(--rose);
+      letter-spacing: 0.03em;
+    }
+    .blocker-box {
+      background: #2c161c;
+      border: 1px solid var(--rose-strong);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      color: #ffd7e2;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 40px 18px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-lg);
+      color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="loader-bar" id="dropBar">
+      <div class="loader-left">
+        <span class="file-pill" id="loadedFileBadge">尚未載入 project_map.json</span>
+        <span id="loadHint">支援自動讀取同目錄 <code>project_map.json</code>，或拖拉／點擊選擇檔案</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="file" id="inpJsonFile" accept=".json,application/json" style="display:none;" />
+        <button type="button" class="btn btn-rose" id="btnPickFile">載入 project_map.json</button>
+        <button type="button" class="btn" id="btnReloadFile" style="display:none;">重新讀取</button>
+      </div>
+    </div>
+
+    <div id="appRoot">
+      <div class="empty-state">
+        <h2 style="margin-top:0;color:#fff;">尚未載入專案地圖資料</h2>
+        <p style="font-size:0.88rem;">若您是以本機 <code>file://</code> 開啟此檢視器，請點擊上方「<strong>載入 project_map.json</strong>」或直接將 <code>project_map.json</code> 拖進視窗即可檢視。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Node Detail Modal -->
+  <div class="modal-backdrop" id="nodeModal" role="dialog" aria-modal="true">
+    <div class="modal-card" id="nodeModalBody"></div>
+  </div>
+
+  <script>
+    (function () {
+      const STATUS_META = {
+        done: { label: "完成", iconClass: "st-done" },
+        in_progress: { label: "進行中", iconClass: "st-in_progress" },
+        pending: { label: "未開始", iconClass: "st-pending" },
+        blocked: { label: "卡關", iconClass: "st-blocked" },
+        needs_confirm: { label: "待確認", iconClass: "st-needs_confirm" },
+        deleted: { label: "已刪除", iconClass: "st-deleted" }
+      };
+
+      const state = {
+        data: null,
+        activeTab: "map",
+        filter: "all",
+        showDeleted: false,
+        fileHandle: null,
+        sourceName: ""
+      };
+
+      function escapeHtml(val) {
+        if (val === null || val === undefined) return "";
+        return String(val)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function nodeProgress(n) {
+        if (typeof n.progress === "number" && Number.isFinite(n.progress)) return Math.max(0, Math.min(100, n.progress));
+        if (n.status === "done") return 100;
+        if (n.status === "pending" || n.status === "deleted") return 0;
+        return 50;
+      }
+
+      function computeStats(data) {
+        const allNodes = [];
+        (data.phases || []).forEach((ph) => {
+          (ph.nodes || []).forEach((n) => allNodes.push({ ...n, _phaseTitle: ph.title, _phaseId: ph.id }));
+        });
+        const counts = { done: 0, in_progress: 0, pending: 0, blocked: 0, needs_confirm: 0, openQuestions: 0, deleted: 0 };
+        let pctSum = 0;
+        let activeCount = 0;
+        allNodes.forEach((n) => {
+          if (counts[n.status] !== undefined) counts[n.status]++;
+          if (n.status !== "deleted") {
+            activeCount++;
+            pctSum += nodeProgress(n);
+            counts.openQuestions += Array.isArray(n.openQuestions) ? n.openQuestions.length : 0;
+          }
+        });
+        const overallPct = activeCount > 0 ? Math.round(pctSum / activeCount) : 0;
+        return { allNodes, counts, overallPct };
+      }
+
+      function matchesFilter(n) {
+        if (n.status === "deleted") return state.showDeleted;
+        if (state.filter === "all") return true;
+        if (state.filter === "blocked") return n.status === "blocked";
+        if (state.filter === "needs_confirm") return n.status === "needs_confirm" || (Array.isArray(n.openQuestions) && n.openQuestions.length > 0);
+        if (state.filter === "incomplete") return n.status !== "done";
+        return true;
+      }
+
+      function renderNodePill(n) {
+        const st = STATUS_META[n.status] || STATUS_META.pending;
+        const pct = nodeProgress(n);
+        const showPct = n.status === "in_progress" || (n.status === "needs_confirm" && pct > 0 && pct < 100);
+        const qCnt = Array.isArray(n.openQuestions) ? n.openQuestions.length : 0;
+        const cls = [
+          "node-pill",
+          `st-${n.status}-pill`,
+          n.isCurrent ? "is-current-pill" : ""
+        ].filter(Boolean).join(" ");
+        return `
+          <button type="button" class="${cls}" data-node-id="${escapeHtml(n.id)}">
+            <span class="st-icon ${st.iconClass}"></span>
+            <span>${escapeHtml(n.title)}</span>
+            ${showPct ? `<span class="node-pct">${pct}%</span>` : ""}
+            ${qCnt > 0 && n.status !== "deleted" ? `<span class="node-q-badge">? ${qCnt}</span>` : ""}
+          </button>
+        `;
+      }
+
+      function renderPhaseCard(ph) {
+        const nodes = ph.nodes || [];
+        const nonDeleted = nodes.filter((n) => n.status !== "deleted");
+        const phPct = nonDeleted.length
+          ? Math.round(nonDeleted.reduce((s, n) => s + nodeProgress(n), 0) / nonDeleted.length)
+          : 0;
+        const visible = nodes.filter(matchesFilter);
+        if (visible.length === 0) return "";
+
+        // Partition by optional group while preserving order
+        const buckets = [];
+        const groupMap = new Map();
+        visible.forEach((n) => {
+          const g = n.group || "";
+          if (!g) {
+            buckets.push({ group: "", nodes: [n] });
+          } else {
+            if (!groupMap.has(g)) {
+              const b = { group: g, nodes: [] };
+              groupMap.set(g, b);
+              buckets.push(b);
+            }
+            groupMap.get(g).nodes.push(n);
+          }
+        });
+
+        // Merge consecutive ungrouped nodes into a single flex wrap
+        const merged = [];
+        buckets.forEach((b) => {
+          const prev = merged[merged.length - 1];
+          if (!b.group && prev && !prev.group) prev.nodes.push(...b.nodes);
+          else merged.push(b);
+        });
+
+        const innerHtml = merged.map((b) => {
+          if (!b.group) {
+            return `<div class="nodes-wrap" style="margin-bottom:8px;">${b.nodes.map(renderNodePill).join("")}</div>`;
+          }
+          const grpAll = nodes.filter((x) => x.group === b.group && x.status !== "deleted");
+          const grpPct = grpAll.length ? Math.round(grpAll.reduce((s, x) => s + nodeProgress(x), 0) / grpAll.length) : 0;
+          return `
+            <div class="node-group">
+              <div class="node-group-head">
+                <span>${escapeHtml(b.group)}</span>
+                <span class="node-pct">${grpPct}%</span>
+              </div>
+              <div class="nodes-wrap">${b.nodes.map(renderNodePill).join("")}</div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="phase-card">
+            <div class="phase-head">
+              <div class="phase-title">${escapeHtml(ph.title)}</div>
+              <div class="phase-bar-wrap"><div class="phase-bar-fill" style="width:${phPct}%;"></div></div>
+              <div class="phase-pct">${phPct}%</div>
+            </div>
+            ${ph.description ? `<div class="phase-desc">${escapeHtml(ph.description)}</div>` : ""}
+            ${innerHtml}
+          </div>
+        `;
+      }
+
+      function renderArchSop(data) {
+        const arch = data.architecture || {};
+        const sop = data.sop || {};
+        const layersHtml = (arch.layers || []).map((l) => `
+          <div class="layer-box">
+            <h3>${escapeHtml(l.name)}</h3>
+            <ul class="clean-list">${(l.items || []).map((it) => `<li>${escapeHtml(it)}</li>`).join("")}</ul>
+          </div>
+        `).join("");
+
+        const decHtml = (arch.decisions || []).map((d) => `
+          <div class="decision-item">
+            <div><span class="decision-tag">${escapeHtml(d.id || d.type || "DEC")}</span><strong>${escapeHtml(d.title)}</strong></div>
+            <div style="color:var(--text-dim);margin-top:4px;">${escapeHtml(d.resolution)}</div>
+          </div>
+        `).join("");
+
+        const sopBadge = sop.status === "approved" ? "已核准執行" : (sop.status === "pending_confirm" ? "待確認" : "規劃草稿（Phase 4 定稿）");
+
+        return `
+          <div class="info-card">
+            <h2>系統架構總覽</h2>
+            <p style="margin:0 0 8px;font-size:0.88rem;color:var(--text-dim);">${escapeHtml(arch.summary || "尚未填寫架構摘要")}</p>
+            <div class="layer-grid">${layersHtml}</div>
+          </div>
+          <div class="info-card">
+            <h2>疏漏／衝突／重複關鍵決議</h2>
+            ${decHtml || `<p style="font-size:0.84rem;color:var(--text-muted);">尚無決議紀錄</p>`}
+          </div>
+          <div class="info-card">
+            <h2>專案開發 SOP 與防呆規範（狀態：${escapeHtml(sopBadge)}）</h2>
+            <h3 style="margin:10px 0 6px;font-size:0.86rem;color:var(--cyan);">核心鐵律與必守規則</h3>
+            <ul class="clean-list">${(sop.rules || []).map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul>
+            <h3 style="margin:14px 0 6px;font-size:0.86rem;color:var(--cyan);">標準執行流程</h3>
+            <ol class="clean-list">${(sop.workflowSteps || []).map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol>
+          </div>
+        `;
+      }
+
+      function renderChangelog(data) {
+        const logs = [...(data.changelog || [])].reverse();
+        if (!logs.length) {
+          return `<div class="empty-state">尚無變動紀錄</div>`;
+        }
+        return logs.map((l) => `
+          <div class="log-item">
+            <div class="log-head">
+              <span class="log-type type-${escapeHtml(l.type || "update")}">${escapeHtml(l.type || "update")}</span>
+              <span>${escapeHtml(l.date || "")}</span>
+              ${l.version ? `<span><code>${escapeHtml(l.version)}</code></span>` : ""}
+              ${(l.nodeIds || []).map((nid) => `<button type="button" class="log-node-link" data-node-id="${escapeHtml(nid)}">${escapeHtml(nid)}</button>`).join("")}
+            </div>
+            <div class="log-summary">${escapeHtml(l.summary || "")}</div>
+          </div>
+        `).join("");
+      }
+
+      function openNodeModal(nodeId) {
+        if (!state.data) return;
+        const { allNodes } = computeStats(state.data);
+        const n = allNodes.find((x) => x.id === nodeId);
+        if (!n) return;
+        const st = STATUS_META[n.status] || STATUS_META.pending;
+        const pct = nodeProgress(n);
+        const hasBlocker = n.blocker && (n.blocker.reason || n.blocker.status || n.blocker.resolution);
+        const qList = Array.isArray(n.openQuestions) ? n.openQuestions : [];
+        const specs = Array.isArray(n.specs) ? n.specs : [];
+        const acc = Array.isArray(n.acceptance) ? n.acceptance : [];
+        const deps = Array.isArray(n.dependsOn) ? n.dependsOn : [];
+        const hist = Array.isArray(n.history) ? [...n.history].reverse() : [];
+
+        const modalBody = document.getElementById("nodeModalBody");
+        modalBody.innerHTML = `
+          <div class="modal-top">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;font-size:0.78rem;color:var(--text-muted);">
+                <span class="file-pill">${escapeHtml(n.id)}</span>
+                <span>${escapeHtml(n._phaseTitle)}</span>
+                ${n.isCurrent ? `<span style="color:var(--rose);font-weight:700;">● 目前焦點</span>` : ""}
+              </div>
+              <h3 class="modal-title">${escapeHtml(n.title)}</h3>
+            </div>
+            <button type="button" class="btn" id="btnCloseModal">關閉</button>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">
+            <span class="legend-chip"><span class="st-icon ${st.iconClass}"></span>狀態：${escapeHtml(st.label)}（${pct}%）</span>
+            ${n.sopRef ? `<span class="legend-chip">SOP 對應：${escapeHtml(n.sopRef)}</span>` : ""}
+          </div>
+
+          ${n.status === "deleted" ? `
+            <div class="detail-sec">
+              <h4>軟刪除留痕原因</h4>
+              <div class="blocker-box">${escapeHtml(n.deletedReason || "未註明原因")}</div>
+            </div>
+          ` : ""}
+
+          ${hasBlocker ? `
+            <div class="detail-sec">
+              <h4>卡關原因與處理狀態</h4>
+              <div class="blocker-box">
+                <div><strong>卡關原因：</strong>${escapeHtml(n.blocker.reason || "—")}</div>
+                <div style="margin-top:4px;"><strong>處理狀態：</strong>${escapeHtml(n.blocker.status || "—")}</div>
+                ${n.blocker.resolution ? `<div style="margin-top:4px;"><strong>處理方案：</strong>${escapeHtml(n.blocker.resolution)}</div>` : ""}
+              </div>
+            </div>
+          ` : ""}
+
+          ${qList.length ? `
+            <div class="detail-sec">
+              <h4>待確認問題（${qList.length}）</h4>
+              <ul class="clean-list">${qList.map((q) => `<li style="color:#ffd7e2;">${escapeHtml(q)}</li>`).join("")}</ul>
+            </div>
+          ` : ""}
+
+          ${specs.length ? `
+            <div class="detail-sec">
+              <h4>規格與實作重點</h4>
+              <ul class="clean-list">${specs.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ul>
+            </div>
+          ` : ""}
+
+          ${acc.length ? `
+            <div class="detail-sec">
+              <h4>驗收標準與回歸測試</h4>
+              <ul class="clean-list">${acc.map((a) => `<li>${escapeHtml(a)}</li>`).join("")}</ul>
+            </div>
+          ` : ""}
+
+          ${deps.length ? `
+            <div class="detail-sec">
+              <h4>相依前置節點</h4>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                ${deps.map((d) => `<button type="button" class="log-node-link" data-node-id="${escapeHtml(d)}">${escapeHtml(d)}</button>`).join("")}
+              </div>
+            </div>
+          ` : ""}
+
+          <div class="detail-sec">
+            <h4>節點歷史變動紀錄</h4>
+            ${hist.length
+              ? `<ul class="clean-list">${hist.map((h) => `<li><code>${escapeHtml(h.date || "")}</code> — ${escapeHtml(h.action || "")}</li>`).join("")}</ul>`
+              : `<div style="font-size:0.8rem;color:var(--text-muted);">尚無變動紀錄</div>`}
+          </div>
+        `;
+
+        document.getElementById("nodeModal").classList.add("open");
+        document.getElementById("btnCloseModal").addEventListener("click", closeNodeModal);
+        modalBody.querySelectorAll("[data-node-id]").forEach((btn) => {
+          btn.addEventListener("click", () => openNodeModal(btn.getAttribute("data-node-id")));
+        });
+      }
+
+      function closeNodeModal() {
+        document.getElementById("nodeModal").classList.remove("open");
+      }
+
+      function render() {
+        if (!state.data) return;
+        const d = state.data;
+        const m = d.meta || {};
+        const { counts, overallPct } = computeStats(d);
+
+        document.title = `專案地圖｜${m.projectName || "Project Map"}`;
+        document.getElementById("loadedFileBadge").textContent = state.sourceName || "project_map.json";
+        document.getElementById("loadHint").innerHTML = `已載入 <strong>${escapeHtml(m.version || "")}</strong>（更新 ${escapeHtml(m.updatedAt || "")}）`;
+
+        const phasesHtml = (d.phases || []).map(renderPhaseCard).filter(Boolean).join("")
+          || `<div class="empty-state">目前篩選條件下沒有符合的任務節點</div>`;
+
+        const root = document.getElementById("appRoot");
+        root.innerHTML = `
+          <div class="meta-eyebrow">專案地圖｜${escapeHtml(m.version || "v1.0")}｜更新 ${escapeHtml(m.updatedAt || "")}</div>
+          <h1 class="hero-title">${escapeHtml(m.projectName || "未命名專案")}：整體 ${overallPct}%，目前在「${escapeHtml(m.currentFocus || "進行中")}」</h1>
+          <p class="hero-goal">${escapeHtml(m.goal || "")}</p>
+
+          <div class="kpi-row">
+            <div class="kpi-item"><div class="kpi-num">${counts.done}</div><div class="kpi-lbl">完成</div></div>
+            <div class="kpi-item"><div class="kpi-num">${counts.in_progress}</div><div class="kpi-lbl">進行中</div></div>
+            <div class="kpi-item"><div class="kpi-num">${counts.pending}</div><div class="kpi-lbl">未開始</div></div>
+            <div class="kpi-item ${counts.blocked > 0 ? "has-alert" : ""}"><div class="kpi-num">${counts.blocked}</div><div class="kpi-lbl">卡關</div></div>
+            <div class="kpi-item"><div class="kpi-num">${counts.needs_confirm}</div><div class="kpi-lbl">待確認</div></div>
+            <div class="kpi-item ${counts.openQuestions > 0 ? "has-alert" : ""}"><div class="kpi-num">${counts.openQuestions}</div><div class="kpi-lbl">待確認問題</div></div>
+            <div class="kpi-item"><div class="kpi-num">${counts.deleted}</div><div class="kpi-lbl">已刪除</div></div>
+          </div>
+
+          <div class="main-tabs" role="tablist">
+            <button type="button" class="main-tab ${state.activeTab === "map" ? "active" : ""}" data-tab="map">進度地圖</button>
+            <button type="button" class="main-tab ${state.activeTab === "arch" ? "active" : ""}" data-tab="arch">系統架構與 SOP</button>
+            <button type="button" class="main-tab ${state.activeTab === "log" ? "active" : ""}" data-tab="log">全局變動紀錄 (${(d.changelog || []).length})</button>
+          </div>
+
+          <section class="tab-panel ${state.activeTab === "map" ? "active" : ""}">
+            <div class="filter-row">
+              <button type="button" class="filter-pill ${state.filter === "all" ? "active" : ""}" data-filter="all">全部</button>
+              <button type="button" class="filter-pill ${state.filter === "blocked" ? "active" : ""}" data-filter="blocked">只看卡關</button>
+              <button type="button" class="filter-pill ${state.filter === "needs_confirm" ? "active" : ""}" data-filter="needs_confirm">只看待確認</button>
+              <button type="button" class="filter-pill ${state.filter === "incomplete" ? "active" : ""}" data-filter="incomplete">只看未完成+待確認</button>
+              <button type="button" class="filter-pill ${state.showDeleted ? "toggle-on" : ""}" id="btnToggleDeleted">${state.showDeleted ? "隱藏已刪除" : "顯示已刪除"}</button>
+            </div>
+
+            <div class="legend-row">
+              <span class="legend-chip"><span class="st-icon st-done"></span>完成</span>
+              <span class="legend-chip is-progress"><span class="st-icon st-in_progress"></span>進行中</span>
+              <span class="legend-chip"><span class="st-icon st-pending"></span>未開始</span>
+              <span class="legend-chip is-blocked"><span class="st-icon st-blocked"></span>卡關</span>
+              <span class="legend-chip is-confirm"><span class="st-icon st-needs_confirm"></span>虛線=待確認</span>
+              <span class="legend-chip is-current">外圈=目前焦點</span>
+            </div>
+
+            ${phasesHtml}
+          </section>
+
+          <section class="tab-panel ${state.activeTab === "arch" ? "active" : ""}">
+            ${renderArchSop(d)}
+          </section>
+
+          <section class="tab-panel ${state.activeTab === "log" ? "active" : ""}">
+            ${renderChangelog(d)}
+          </section>
+        `;
+
+        root.querySelectorAll("[data-tab]").forEach((b) => {
+          b.addEventListener("click", () => { state.activeTab = b.getAttribute("data-tab"); render(); });
+        });
+        root.querySelectorAll("[data-filter]").forEach((b) => {
+          b.addEventListener("click", () => { state.filter = b.getAttribute("data-filter"); render(); });
+        });
+        const delBtn = document.getElementById("btnToggleDeleted");
+        if (delBtn) delBtn.addEventListener("click", () => { state.showDeleted = !state.showDeleted; render(); });
+        root.querySelectorAll("[data-node-id]").forEach((b) => {
+          b.addEventListener("click", () => openNodeModal(b.getAttribute("data-node-id")));
+        });
+      }
+
+      function loadJsonText(text, sourceName) {
+        try {
+          const parsed = JSON.parse(text);
+          if (!parsed || !Array.isArray(parsed.phases)) throw new Error("JSON 缺少必要陣列欄位 phases");
+          state.data = parsed;
+          state.sourceName = sourceName || "project_map.json";
+          render();
+        } catch (err) {
+          alert("讀取 project_map.json 失敗：" + err.message);
+        }
+      }
+
+      async function pickFile() {
+        if (window.showOpenFilePicker) {
+          try {
+            const [handle] = await window.showOpenFilePicker({
+              types: [{ description: "Project Map JSON", accept: { "application/json": [".json"] } }]
+            });
+            state.fileHandle = handle;
+            const file = await handle.getFile();
+            loadJsonText(await file.text(), file.name);
+            document.getElementById("btnReloadFile").style.display = "inline-block";
+            return;
+          } catch (e) {
+            if (e && e.name === "AbortError") return;
+          }
+        }
+        document.getElementById("inpJsonFile").click();
+      }
+
+      async function reloadHandle() {
+        if (!state.fileHandle) return;
+        try {
+          const file = await state.fileHandle.getFile();
+          loadJsonText(await file.text(), file.name);
+        } catch (err) {
+          alert("重新讀取失敗：" + err.message);
+        }
+      }
+
+      async function tryAutoFetch() {
+        try {
+          const resp = await fetch("./project_map.json", { cache: "no-store" });
+          if (!resp.ok) return;
+          const txt = await resp.text();
+          loadJsonText(txt, "project_map.json");
+        } catch (_) {
+          // Expected under file:// protocol; user picks or drops file cleanly
+        }
+      }
+
+      document.getElementById("btnPickFile").addEventListener("click", pickFile);
+      document.getElementById("btnReloadFile").addEventListener("click", reloadHandle);
+      document.getElementById("inpJsonFile").addEventListener("change", async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        loadJsonText(await f.text(), f.name);
+        e.target.value = "";
+      });
+
+      const dropBar = document.getElementById("dropBar");
+      ["dragenter", "dragover"].forEach((ev) => {
+        window.addEventListener(ev, (e) => { e.preventDefault(); dropBar.classList.add("is-dragover"); });
+      });
+      ["dragleave", "drop"].forEach((ev) => {
+        window.addEventListener(ev, (e) => { e.preventDefault(); dropBar.classList.remove("is-dragover"); });
+      });
+      window.addEventListener("drop", async (e) => {
+        const f = e.dataTransfer?.files?.[0];
+        if (f) loadJsonText(await f.text(), f.name);
+      });
+
+      document.getElementById("nodeModal").addEventListener("click", (e) => {
+        if (e.target.id === "nodeModal") closeNodeModal();
+      });
+      window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeNodeModal(); });
+
+      tryAutoFetch();
+    })();
+  </script>
+</body>
+</html>

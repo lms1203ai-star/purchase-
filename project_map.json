@@ -1,0 +1,319 @@
+{
+  "schemaVersion": "1.1",
+  "meta": {
+    "projectId": "multi-groupbuy-hub-v3",
+    "projectName": "暖日團購平台 v3.0｜手機優先多團購互動與對帳系統",
+    "version": "v3.0-release",
+    "updatedAt": "2026-12-16",
+    "goal": "打造手機優先、日式溫潤高精緻度、計價與成團高度彈性且具備完整防呆與 8 階段進度追蹤的零成本親友／辦公室團購平台。",
+    "currentFocus": "v3.0 正式版已完成交付與手機／桌面實機驗收，可隨時依指南升級上線",
+    "sharedFolder": "/Users/mingshen/.gemini/antigravity/scratch/groupbuy-platform-v3"
+  },
+  "architecture": {
+    "summary": "靜態前端（index.html + 獨立 config.js）搭配 Google Apps Script（Code.gs）與 Google Sheets + Google Drive 圖庫。前端手機優先設計，核心計算與狀態機採前後端同構驗證，改版免重填 GAS 網址。",
+    "layers": [
+      {
+        "name": "前端靜態層 (GitHub Pages / Netlify)",
+        "items": [
+          "index.html（單檔 Mobile-First 響應式介面 + 日式溫潤設計系統）",
+          "config.js（獨立外部設定檔，保存 GAS /exec 網址與部署模式，改版免重填）",
+          "AI 擬真範例商品圖與輕量手繪底紋"
+        ]
+      },
+      {
+        "name": "核心業務邏輯層 (前後端一致同構)",
+        "items": [
+          "彈性商品引擎（單價 / 多口味規格 / 組合包 / 限量與最低量）",
+          "成團達標與計價分攤引擎（不限/金額/件數/人數 + 滿額滿件優惠 + 4種運費分攤 + 3種取整與尾差核算）",
+          "8 階段動態團購流程狀態機（開團→結單→已訂購→已發貨→收到貨→支付→領取→結案）",
+          "防誤改/防誤刪護欄（混合 PIN 模式 + 二次確認 + 軟刪除復原/回收桶）"
+        ]
+      },
+      {
+        "name": "後端與雲端資料層 (GAS + Sheets + Drive)",
+        "items": [
+          "Code.gs（LockService 15s 排隊寫入、POST 密碼驗證防 URL 外洩、自動圖片存 Drive）",
+          "Google Sheets 固定分頁（Groups / Orders / Trash / ActivityLog，選配 Interactions）",
+          "Google Drive 專屬圖庫資料夾（突破試算表單格 50,000 字元上限）"
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "id": "D1",
+        "type": "decision",
+        "title": "手機優先與日式溫潤設計系統重構",
+        "resolution": "保留暖白紙質感與低飽和色系，建立統一元件規範（卡片、底部導覽、Bottom Sheet、動態主題色變數聯動），改善 v2 元件呆板與首屏擁擠問題。"
+      },
+      {
+        "id": "D2",
+        "type": "gap",
+        "title": "Google Sheets 單格 50,000 字元上限風險",
+        "resolution": "v2 將全部商品 Base64 塞在單一 itemsJson 儲存格，超過 2 張圖即爆格失敗。v3 後端改將本機上傳圖存入 Google Drive 並回傳輕量圖檔連結（並保留外連網址與本機壓縮相容）。"
+      },
+      {
+        "id": "D3",
+        "type": "decision",
+        "title": "成團、商品規格與計價直覺化",
+        "resolution": "支援單價/多口味規格/組合包/限量；成團條件支援不限/金額/件數/人數與達標自動結單或解鎖優惠；後台動態欄位隱藏＋即時試算預覽；支援四捨五入/無條件進位/小數並透明顯示尾差。"
+      },
+      {
+        "id": "D4",
+        "type": "decision",
+        "title": "8 階段動態進度圖與多元收款/領貨雙軌",
+        "resolution": "整合現金/LINE Pay/銀行轉帳三種付款方式與獨立交付領取勾選；頁首提供 8 階段動態進度條讓團員一眼掌握團購狀態。"
+      },
+      {
+        "id": "D5",
+        "type": "decision",
+        "title": "混合防呆、精簡互動與 A+C 團購切換",
+        "resolution": "團員改單採本機記憶＋二次確認，單團可開關 4 碼 PIN；所有刪除改軟刪除可復原；精簡投票留言聚焦下單與進度；採 ?group 專注模式＋「所有團購 ▾」抽屜與歷史收納。"
+      },
+      {
+        "id": "D6",
+        "type": "decision",
+        "title": "獨立 config.js 與 6 大 LINE 懶人模板",
+        "resolution": "以獨立 config.js 固定保存 GAS 網址（改版不需重填），正式上線自動隱藏開發測試列；內建 6 種 LINE 群組／私訊一鍵複製文案。"
+      }
+    ]
+  },
+  "sop": {
+    "status": "approved",
+    "rules": [
+      "嚴格遵循：需求定案 → 優化方案 → 模擬測試達 100% 通過並出具檢測報告 → 獲使用者確認後才製作正式 v3 新版。",
+      "前後端計價、分攤、尾差與狀態機邏輯必須完全一致，嚴禁出現 NaN、除以零或結單重開快照死鎖。",
+      "嚴禁背景定時輪詢，維持操作觸發重拉與手動重新整理以保護 GAS 配額。",
+      "所有具破壞性之刪除或清空動作皆須具備防誤刪機制（二次確認＋軟刪除可復原或明確輸入確認）。",
+      "所有匯出 CSV 須含 UTF-8 BOM 與公式注入防呆，JSON 備份還原須去重覆寫不產生重複訂單。"
+    ],
+    "workflowSteps": [
+      "Phase 1：現況檢視與逐題需求訪談（完成）",
+      "Phase 2：彙整需求文件、雙視角體檢優化方案與系統模擬測試檢測報告（進行中）",
+      "Phase 3：使用者確認報告後，產出 v3 正式版（Code.gs + index.html + config.js + AI 擬真商品圖 + 新版 SOP/交班書）",
+      "Phase 4：端對端實測驗收與上線部署指南"
+    ]
+  },
+  "phases": [
+    {
+      "id": "phase-1",
+      "title": "Phase 1：現況檢視與深度需求訪談",
+      "description": "盤點 v2 程式碼與交班文件，透過 15 題逐一確認辦公室與親友團購之核心設計需求。",
+      "nodes": [
+        {
+          "id": "P1-1",
+          "title": "檢視 v2 雛形、SOP 與交班書",
+          "status": "done",
+          "progress": 100,
+          "isCurrent": false,
+          "specs": [
+            "完整審閱 Code_gs.txt（980 行）與 index.html（3348 行）",
+            "盤點多項隱藏 Bug（5 萬字爆格、重開結單未解鎖快照、尾差、GET 傳密碼等）"
+          ],
+          "sopRef": "SOP v1.2",
+          "acceptance": ["完成全碼檢視並建立問題清單"],
+          "dependsOn": [],
+          "openQuestions": [],
+          "blocker": { "reason": "", "status": "", "resolution": "" },
+          "deletedReason": ""
+        },
+        {
+          "id": "P1-2",
+          "title": "完成 15 題逐題需求訪談確認",
+          "status": "done",
+          "progress": 100,
+          "isCurrent": false,
+          "specs": [
+            "確立辦公室／親友團手機優先、日式溫潤高精緻度設計主軸",
+            "確立多規格/組合包/限量、彈性成團達標、8 階段進度圖、多元付款領貨與 6 大 LINE 模板"
+          ],
+          "sopRef": "需求訪談紀錄 Q1–Q15",
+          "acceptance": ["使用者逐題確認無遺漏並核准進入整理與測試階段"],
+          "dependsOn": ["P1-1"],
+          "openQuestions": [],
+          "blocker": { "reason": "", "status": "", "resolution": "" },
+          "deletedReason": ""
+        }
+      ]
+    },
+    {
+      "id": "phase-2",
+      "title": "Phase 2：規格整理、雙視角優化方案與模擬測試報告",
+      "description": "整理完整需求書、提出團員與團主雙視角優化與遺漏補強，並實作自動化模擬測試驗證系統穩定性。",
+      "nodes": [
+        {
+          "id": "P2-1",
+          "title": "撰寫需求整理與雙視角優化方案書",
+          "status": "done",
+          "progress": 100,
+          "isCurrent": false,
+          "specs": [
+            "彙整 Q1–Q15 定案規格與團員／團主 17 項雙視角體檢",
+            "完成 v3 架構、Mobile-First 設計系統、8 階段流程與防誤刪藍圖"
+          ],
+          "sopRef": "01_需求訪談整理與雙視角優化方案.md",
+          "acceptance": ["涵蓋全部 15 題需求、雙視角體檢與遺漏環節對策"],
+          "dependsOn": ["P1-2"],
+          "openQuestions": [],
+          "blocker": { "reason": "", "status": "", "resolution": "" },
+          "deletedReason": ""
+        },
+        {
+          "id": "P2-2",
+          "title": "建置並執行 v2 缺陷重現與 v3 核心引擎模擬測試",
+          "status": "done",
+          "progress": 100,
+          "isCurrent": false,
+          "specs": [
+            "以 JavaScriptCore 實測 v2 Code_gs.txt，6/6 高危缺陷全數重現",
+            "完成 v3 同構核心引擎 12 測試群組（120/120 斷言 PASS + 200 回合隨機模糊壓測通過）"
+          ],
+          "sopRef": "sim_tests/",
+          "acceptance": ["所有計價、成團、狀態機、防呆、圖片容量、備份去重與 LINE 模板測試 100% 通過"],
+          "dependsOn": ["P2-1"],
+          "openQuestions": [],
+          "blocker": { "reason": "", "status": "", "resolution": "" },
+          "deletedReason": ""
+        },
+        {
+          "id": "P2-3",
+          "title": "產出系統模擬檢測報告並待使用者拍板",
+          "status": "done",
+          "progress": 100,
+          "isCurrent": false,
+          "specs": [
+            "完成《02_系統模擬測試與檢測報告.md》並唯讀檢視真實 Google 試算表",
+            "獲使用者確認核准啟動 v3 正式版製作"
+          ],
+          "sopRef": "02_系統模擬測試與檢測報告.md",
+          "acceptance": ["使用者明確回覆確認方案與檢測報告"],
+          "dependsOn": ["P2-2"],
+          "openQuestions": [],
+          "blocker": { "reason": "", "status": "", "resolution": "" },
+          "deletedReason": ""
+        }
+      ]
+    },
+    {
+      "id": "phase-3",
+      "title": "Phase 3：製作優化修改後之 v3 正式新版本",
+      "description": "依核定規格與已驗證引擎，打造高精緻度手機優先前端、升級版 GAS 後端、獨立 config.js 與 AI 擬真商品圖。",
+      "nodes": [
+        {
+          "id": "P3-1",
+          "title": "開發升級版後端 Code.gs（含 Drive 圖庫與新狀態機）",
+          "status": "done",
+          "progress": 100,
+          "isCurrent": false,
+          "specs": [
+            "完成 Code_gs_v3.txt，100% 向下相容現有 10 欄 Groups 與 17 欄 Orders 及原密碼雜湊",
+            "通過真實試算表結構整合測試 25/25 PASS（含 Drive 自動存圖與分享連結轉址）"
+          ],
+          "sopRef": "Code_gs_v3.txt",
+          "acceptance": ["通過 API 契約與模擬整合驗證"],
+          "dependsOn": ["P2-3"],
+          "openQuestions": [],
+          "blocker": { "reason": "", "status": "", "resolution": "" },
+          "deletedReason": ""
+        },
+        {
+          "id": "P3-2",
+          "title": "製作 AI 擬真範例商品圖與獨立 config.js",
+          "status": "done",
+          "progress": 100,
+          "isCurrent": false,
+          "specs": [
+            "生成 4 張統一日式暖光擬真商品圖（娃娃酥、貝果、黑豆漿、午茶組）並壓縮至 assets/",
+            "建立獨立 config.js 讓日後改版 index.html 免重填 GAS URL"
+          ],
+          "sopRef": "config.js / assets/",
+          "acceptance": ["圖片視覺一致且輕量化、config.js 零設定痛點"],
+          "dependsOn": ["P2-3"],
+          "openQuestions": [],
+          "blocker": { "reason": "", "status": "", "resolution": "" },
+          "deletedReason": ""
+        },
+        {
+          "id": "P3-3",
+          "title": "打造 Mobile-First 高精緻度前端 index.html v3",
+          "status": "done",
+          "progress": 100,
+          "isCurrent": false,
+          "specs": [
+            "重構日式溫潤設計系統（4 色組全聯動、純 CSS 跑馬燈、8 階段進度條、底部導覽與浮動購物車）",
+            "完整支援多規格/組合/限量、3 種付款＋領貨雙軌、即時 3 人規則模擬、5 秒 Undo、回收桶與 6 大 LINE 模板"
+          ],
+          "sopRef": "index.html",
+          "acceptance": ["手機與桌面端視覺精緻、無錯誤且全功能驗證通過"],
+          "dependsOn": ["P3-1", "P3-2"],
+          "openQuestions": [],
+          "blocker": { "reason": "", "status": "", "resolution": "" },
+          "deletedReason": ""
+        }
+      ]
+    },
+    {
+      "id": "phase-4",
+      "title": "Phase 4：端對端驗收與新版交接文件更新",
+      "description": "透過瀏覽器實機手機視窗驗證所有互動流程，並更新新版升級部署指南。",
+      "nodes": [
+        {
+          "id": "P4-1",
+          "title": "瀏覽器手機版與桌面版實測驗收",
+          "status": "done",
+          "progress": 100,
+          "isCurrent": false,
+          "specs": [
+            "手機 390x844 與桌面 1440x900 實測全流程（載入 301ms、0 Console 錯誤、4/4 圖正常）",
+            "精修 390px 窄螢幕 3 處微幅換行與桌面 8 階段等寬排版"
+          ],
+          "sopRef": "實機驗收紀錄",
+          "acceptance": ["零 console 錯誤、排版零跑版、全流程驗證通過"],
+          "dependsOn": ["P3-3"],
+          "openQuestions": [],
+          "blocker": { "reason": "", "status": "", "resolution": "" },
+          "deletedReason": ""
+        },
+        {
+          "id": "P4-2",
+          "title": "更新新版 SOP 與安全升級指南",
+          "status": "done",
+          "progress": 100,
+          "isCurrent": true,
+          "specs": [
+            "產出《03_v3正式版部署與安全升級指南.md》含現有過年娃娃酥團零痛升級 4 步驟",
+            "同步更新 project_map.json 至 v3.0-release 完成狀態"
+          ],
+          "sopRef": "03_v3正式版部署與安全升級指南.md",
+          "acceptance": ["文件與實作 100% 一致"],
+          "dependsOn": ["P4-1"],
+          "openQuestions": [],
+          "blocker": { "reason": "", "status": "", "resolution": "" },
+          "deletedReason": ""
+        }
+      ]
+    }
+  ],
+  "changelog": [
+    {
+      "date": "2026-12-16 22:48",
+      "version": "v3.0-plan.1",
+      "type": "init",
+      "nodeIds": ["P1-1", "P1-2", "P2-1"],
+      "summary": "初始化 project_map.json，完成 v2 程式碼全檢與 15 題需求訪談，啟動 Phase 2 需求整理、雙視角優化方案與模擬測試。"
+    },
+    {
+      "date": "2026-12-16 22:55",
+      "version": "v3.0-plan.2",
+      "type": "milestone",
+      "nodeIds": ["P2-1", "P2-2", "P2-3"],
+      "summary": "完成雙視角優化方案書並實測重現 v2 6/6 高危缺陷；v3 同構核心引擎通過 12 群組 120/120 斷言與 200 回合模糊壓測，已產出檢測報告待使用者確認。"
+    },
+    {
+      "date": "2026-12-16 23:26",
+      "version": "v3.0-release",
+      "type": "milestone",
+      "nodeIds": ["P2-3", "P3-1", "P3-2", "P3-3", "P4-1", "P4-2"],
+      "summary": "完成 Peggy's 親友團購小舖 v3.0（Code_gs_v3.txt、index.html、config.js、4 張 AI 擬真圖與安全升級指南），通過後端實碼整合 25/25 與瀏覽器手機／桌面 0 錯誤實機驗收。"
+    }
+  ]
+}
