@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Peggy's 親友團購小舖 — 暖日團購互動平台 v3.0</title>
+  <title>Peggy's 親友團購小舖 — 暖日團購互動平台 v3.1</title>
+  <link rel="preconnect" href="https://script.google.com" crossorigin />
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
+  <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin />
+  <link rel="dns-prefetch" href="https://drive.google.com" />
   <script src="./config.js" onerror="window.__CONFIG_MISSING__=true"></script>
   <style>
     :root {
@@ -71,6 +75,17 @@
       line-height: 1;
     }
     .fi svg { width: 100%; height: 100%; display: block; }
+    .skeleton-line {
+      height: 14px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #EFEAE1 25%, #F8F5EF 50%, #EFEAE1 75%);
+      background-size: 200% 100%;
+      animation: skel-shimmer 1.2s ease-in-out infinite;
+    }
+    @keyframes skel-shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
 
     /* 日式溫潤手繪背景層 */
     .bg-canvas {
@@ -106,9 +121,8 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(250, 247, 242, 0.88);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: rgba(250, 247, 242, 0.97);
+      transform: translateZ(0);
       border-bottom: 1px solid var(--border-hair);
     }
     .topbar-inner {
@@ -793,9 +807,8 @@
       bottom: 0;
       height: calc(var(--nav-height) + var(--safe-bottom));
       padding-bottom: var(--safe-bottom);
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(255, 255, 255, 0.98);
+      transform: translateZ(0);
       border-top: 1px solid var(--border-hair);
       z-index: 50;
       display: flex;
@@ -1013,7 +1026,6 @@
       position: fixed;
       inset: 0;
       background: rgba(34, 30, 25, 0.48);
-      backdrop-filter: blur(3px);
       z-index: 100;
       display: flex;
       align-items: flex-end;
@@ -1957,15 +1969,35 @@
     }
 
     /* ==================== 同構核心計算與工具函式 ==================== */
-    function normalizeImageUrl(url) {
+    function extractDriveFileId(url) {
+      const raw = String(url || '').trim();
+      const m1 = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (m1 && m1[1]) return m1[1];
+      const m2 = raw.match(/drive\.google\.com\/(?:open|uc|thumbnail)\?[^#]*id=([a-zA-Z0-9_-]+)/);
+      if (m2 && m2[1]) return m2[1];
+      const m3 = raw.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+      if (m3 && m3[1]) return m3[1];
+      return '';
+    }
+    function normalizeImageUrl(url, width) {
       const raw = String(url || '').trim();
       if (!raw) return '';
       if (raw.startsWith('data:image/') || raw.startsWith('./') || raw.startsWith('assets/')) return raw;
-      const m1 = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
-      if (m1 && m1[1]) return `https://lh3.googleusercontent.com/d/${m1[1]}=w800`;
-      const m2 = raw.match(/drive\.google\.com\/(?:open|uc)\?[^#]*id=([a-zA-Z0-9_-]+)/);
-      if (m2 && m2[1]) return `https://lh3.googleusercontent.com/d/${m2[1]}=w800`;
+      const fid = extractDriveFileId(raw);
+      if (fid) return `https://lh3.googleusercontent.com/d/${fid}=w${width || 640}`;
       return raw;
+    }
+    function handleImgFallback(imgEl, origUrl) {
+      if (!imgEl.dataset.retried) {
+        const fid = extractDriveFileId(origUrl);
+        if (fid) {
+          imgEl.dataset.retried = '1';
+          imgEl.src = `https://drive.google.com/thumbnail?id=${fid}&sz=w640`;
+          return;
+        }
+      }
+      imgEl.style.display = 'none';
+      if (imgEl.nextElementSibling) imgEl.nextElementSibling.style.display = 'flex';
     }
 
     function simpleLocalPinHash(pin) {
@@ -2203,7 +2235,8 @@
       if (qGroup) state.activeGroupId = qGroup;
 
       if (state.gasUrl) {
-        // 先瞬間渲染快取避免白畫面，再背景拉取最新雲端資料
+        // 優先瞬間渲染快取避免白畫面；首次造訪則顯示溫潤骨架屏
+        let paintedCache = false;
         try {
           const cached = JSON.parse(localStorage.getItem(STORAGE_KEYS.CLOUD_CACHE) || 'null');
           if (cached && Array.isArray(cached.groups) && cached.groups.length > 0) {
@@ -2211,10 +2244,12 @@
             state.groups = cached.groups;
             state.activeGroupId = (qGroup && cached.groups.some(g => g.groupId === qGroup)) ? qGroup : (cached.activeGroupId || cached.groups[0].groupId);
             state.orders = (cached.orders || []).filter(o => o.groupId === state.activeGroupId);
-            state.syncedAt = '更新中...';
+            state.syncedAt = '同步中...';
             renderAll();
+            paintedCache = true;
           }
         } catch (e) {}
+        if (!paintedCache) renderLoadingSkeleton();
         fetchCloudState(state.activeGroupId, false, false);
       } else {
         loadLocalState(state.activeGroupId);
@@ -2267,7 +2302,44 @@
       return res;
     }
 
-    async function fetchCloudState(requestedGroupId, includeAllOrders, includeTrash) {
+    function renderLoadingSkeleton() {
+      document.getElementById('topBrandGroupLabel').textContent = '載入團購資料...';
+      document.getElementById('syncText').textContent = '連線中';
+      document.getElementById('productsGrid').innerHTML = [1, 2].map(() => `
+        <div class="prod-card" aria-hidden="true">
+          <div class="prod-media skeleton-line" style="border-radius:0;height:auto;"></div>
+          <div class="prod-body" style="gap:10px;">
+            <div class="skeleton-line" style="width:72%;height:18px;"></div>
+            <div class="skeleton-line" style="width:48%;height:13px;"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+              <div class="skeleton-line" style="width:64px;height:22px;"></div>
+              <div class="skeleton-line" style="width:92px;height:32px;border-radius:999px;"></div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function applyCloudStateData(data) {
+      if (!data) return;
+      state.isCloud = true;
+      state.groups = data.groups || [];
+      state.activeGroupId = data.activeGroupId || (state.groups[0] ? state.groups[0].groupId : '');
+      state.orders = data.orders || [];
+      if (Array.isArray(data.allOrders)) state.allOrdersCache = data.allOrders;
+      if (Array.isArray(data.trash)) state.trash = data.trash;
+      state.syncedAt = new Date().toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit' });
+      try {
+        localStorage.setItem(STORAGE_KEYS.CLOUD_CACHE, JSON.stringify({
+          activeGroupId: state.activeGroupId,
+          groups: state.groups,
+          orders: state.orders
+        }));
+      } catch (ignore) {}
+      renderAll();
+    }
+
+    async function fetchCloudState(requestedGroupId, includeAllOrders, includeTrash, forceRefresh) {
       const btn = document.getElementById('btnRefreshTop');
       if (btn) btn.classList.add('spinning');
       try {
@@ -2276,29 +2348,15 @@
         if (requestedGroupId) u.searchParams.set('groupId', requestedGroupId);
         if (includeAllOrders) u.searchParams.set('includeAllOrders', 'true');
         if (includeTrash || state.adminUnlocked) u.searchParams.set('includeTrash', 'true');
-        u.searchParams.set('_t', String(Date.now()));
+        if (forceRefresh) {
+          u.searchParams.set('nocache', '1');
+          u.searchParams.set('_t', String(Date.now()));
+        }
 
         const res = await fetch(u.toString(), { method: 'GET' });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || '讀取雲端失敗');
-
-        state.isCloud = true;
-        state.groups = data.groups || [];
-        state.activeGroupId = data.activeGroupId || (state.groups[0] ? state.groups[0].groupId : '');
-        state.orders = data.orders || [];
-        if (Array.isArray(data.allOrders)) state.allOrdersCache = data.allOrders;
-        if (Array.isArray(data.trash)) state.trash = data.trash;
-        state.syncedAt = new Date().toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit' });
-
-        try {
-          localStorage.setItem(STORAGE_KEYS.CLOUD_CACHE, JSON.stringify({
-            activeGroupId: state.activeGroupId,
-            groups: state.groups,
-            orders: state.orders
-          }));
-        } catch (ignore) {}
-
-        renderAll();
+        applyCloudStateData(data);
         return data;
       } catch (err) {
         showToast('雲端同步失敗：' + err.message + '（暫切本機展示模式）', 'error');
@@ -2325,10 +2383,21 @@
       return data;
     }
 
+    async function postAndSyncCloud(payload, fallbackGroupId, includeTrash) {
+      const enriched = Object.assign({ returnState: true, includeTrash: Boolean(includeTrash || state.adminUnlocked) }, payload);
+      const res = await postCloudAction(enriched);
+      if (res && res.state && res.state.ok) {
+        applyCloudStateData(res.state);
+      } else {
+        await fetchCloudState(fallbackGroupId !== undefined ? fallbackGroupId : state.activeGroupId, false, Boolean(includeTrash || state.adminUnlocked));
+      }
+      return res;
+    }
+
     async function handleManualRefresh() {
       state.allOrdersCache = null;
       if (state.gasUrl) {
-        await fetchCloudState(state.activeGroupId, false, state.adminUnlocked);
+        await fetchCloudState(state.activeGroupId, false, state.adminUnlocked, true);
         showToast('已同步最新雲端資料', 'success');
       } else {
         loadLocalState(state.activeGroupId);
@@ -2523,8 +2592,10 @@
         return;
       }
 
-      grid.innerHTML = group.items.map(it => {
-        const imgUrl = normalizeImageUrl(it.imageUrl);
+      grid.innerHTML = group.items.map((it, idx) => {
+        const imgUrl = normalizeImageUrl(it.imageUrl, 640);
+        const hiResUrl = normalizeImageUrl(it.imageUrl, 1200);
+        const isAboveFold = idx < 2;
         const isVariants = it.type === 'variants' && Array.isArray(it.variants) && it.variants.length > 0;
         const isCombo = it.type === 'combo';
         const savings = isCombo && Number(it.originalPrice || 0) > Number(it.price || 0)
@@ -2543,7 +2614,7 @@
             const remTxt = u.remaining !== null ? (u.isSoldOut ? '<span class="badge badge-danger">已售罄</span>' : `<span style="font-size:11px;color:var(--ink-muted);">剩 ${u.remaining}</span>`) : '';
             const disablePlus = locked || u.isSoldOut || (u.remaining !== null && q >= u.remaining) || (Number(v.maxPerPerson || 0) > 0 && q >= Number(v.maxPerPerson));
             return `
-              <div class="variant-row ${q > 0 ? 'selected' : ''}">
+              <div class="variant-row ${q > 0 ? 'selected' : ''}" data-sku-row="${escapeHtml(k)}">
                 <div style="min-width:0;">
                   <div style="font-size:13.5px;font-weight:700;">${escapeHtml(v.name)}</div>
                   <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
@@ -2552,9 +2623,9 @@
                   </div>
                 </div>
                 <div class="stepper">
-                  <button type="button" ${locked || q <= 0 ? 'disabled' : ''} onclick="adjustDraftQty('${escapeHtml(k)}', -1)">−</button>
-                  <span class="qty-val num">${q}</span>
-                  <button type="button" class="${q > 0 ? 'plus-active' : ''}" ${disablePlus ? 'disabled' : ''} onclick="adjustDraftQty('${escapeHtml(k)}', 1)">＋</button>
+                  <button type="button" data-sku-minus="${escapeHtml(k)}" ${locked || q <= 0 ? 'disabled' : ''} onclick="adjustDraftQty('${escapeHtml(k)}', -1)">−</button>
+                  <span class="qty-val num" data-sku-qty="${escapeHtml(k)}">${q}</span>
+                  <button type="button" data-sku-plus="${escapeHtml(k)}" class="${q > 0 ? 'plus-active' : ''}" ${disablePlus ? 'disabled' : ''} onclick="adjustDraftQty('${escapeHtml(k)}', 1)">＋</button>
                 </div>
               </div>
             `;
@@ -2579,9 +2650,9 @@
                 ${Number(it.maxPerPerson || 0) > 0 ? `<div style="font-size:11px;color:var(--ink-muted);">每人限購 ${it.maxPerPerson}</div>` : ''}
               </div>
               <div class="stepper">
-                <button type="button" ${locked || q <= 0 ? 'disabled' : ''} onclick="adjustDraftQty('${escapeHtml(k)}', -1)">−</button>
-                <span class="qty-val num">${q}</span>
-                <button type="button" class="${q > 0 ? 'plus-active' : ''}" ${disablePlus ? 'disabled' : ''} onclick="adjustDraftQty('${escapeHtml(k)}', 1)">＋</button>
+                <button type="button" data-sku-minus="${escapeHtml(k)}" ${locked || q <= 0 ? 'disabled' : ''} onclick="adjustDraftQty('${escapeHtml(k)}', -1)">−</button>
+                <span class="qty-val num" data-sku-qty="${escapeHtml(k)}">${q}</span>
+                <button type="button" data-sku-plus="${escapeHtml(k)}" class="${q > 0 ? 'plus-active' : ''}" ${disablePlus ? 'disabled' : ''} onclick="adjustDraftQty('${escapeHtml(k)}', 1)">＋</button>
               </div>
             </div>
           `;
@@ -2592,10 +2663,10 @@
           : (isVariants ? '<span class="badge badge-accent" style="background:rgba(237,243,238,0.95);">多口味／規格</span>' : '');
 
         return `
-          <article class="prod-card ${cardQtySum > 0 ? 'has-qty' : ''}">
-            <div class="prod-media" onclick="${imgUrl ? `openImageLightbox('${escapeHtml(imgUrl)}', '${escapeHtml(it.name)}')` : ''}">
+          <article class="prod-card ${cardQtySum > 0 ? 'has-qty' : ''}" data-item-card="${escapeHtml(it.id)}">
+            <div class="prod-media" onclick="${imgUrl ? `openImageLightbox('${escapeHtml(hiResUrl)}', '${escapeHtml(it.name)}')` : ''}">
               ${imgUrl
-                ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(it.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(it.name)}" loading="${isAboveFold ? 'eager' : 'lazy'}" decoding="async" ${isAboveFold ? 'fetchpriority="high"' : ''} onerror="handleImgFallback(this, '${escapeHtml(it.imageUrl || '')}')" />
                    <div class="prod-media-placeholder" style="display:none;">${iconSvg('image', 26)}<span>圖片載入中或需開啟公開權限</span></div>`
                 : `<div class="prod-media-placeholder">${iconSvg('bag', 26)}<span>暖日精選好物</span></div>`
               }
@@ -2618,12 +2689,44 @@
     }
 
     function adjustDraftQty(skuKey, delta) {
+      const g = getActiveGroup();
+      if (!g) return;
       const curr = Math.max(0, Number(state.draftQtyMap[skuKey] || 0));
       const next = Math.max(0, curr + delta);
       if (next === 0) delete state.draftQtyMap[skuKey];
       else state.draftQtyMap[skuKey] = next;
-      const g = getActiveGroup();
-      renderProductsGrid(g);
+
+      // 精準局部 DOM 更新（不重建整張商品網格、圖片零閃爍）
+      const esc = (window.CSS && CSS.escape) ? CSS.escape(skuKey) : skuKey.replace(/(["\\])/g, '\\$1');
+      const qtyEl = document.querySelector(`[data-sku-qty="${esc}"]`);
+      if (qtyEl) {
+        const locked = isGroupLocked(g);
+        const usage = computeSkuUsage(g, state.orders, state.editingOrderId || null);
+        const u = usage[skuKey] || { remaining: null, isSoldOut: false, sku: { maxPerPerson: 0 } };
+        const maxP = Number((u.sku && u.sku.maxPerPerson) || 0);
+        const disablePlus = locked || u.isSoldOut || (u.remaining !== null && next >= u.remaining) || (maxP > 0 && next >= maxP);
+
+        qtyEl.textContent = String(next);
+        const minusBtn = document.querySelector(`[data-sku-minus="${esc}"]`);
+        const plusBtn = document.querySelector(`[data-sku-plus="${esc}"]`);
+        if (minusBtn) minusBtn.disabled = locked || next <= 0;
+        if (plusBtn) {
+          plusBtn.disabled = disablePlus;
+          plusBtn.classList.toggle('plus-active', next > 0);
+        }
+        const varRow = document.querySelector(`[data-sku-row="${esc}"]`);
+        if (varRow) varRow.classList.toggle('selected', next > 0);
+
+        const itemId = skuKey.split('::')[0];
+        const cardEsc = (window.CSS && CSS.escape) ? CSS.escape(itemId) : itemId.replace(/(["\\])/g, '\\$1');
+        const cardEl = document.querySelector(`[data-item-card="${cardEsc}"]`);
+        if (cardEl) {
+          const cardHasAny = Object.keys(state.draftQtyMap).some(k => k === itemId || k.startsWith(itemId + '::'));
+          cardEl.classList.toggle('has-qty', cardHasAny);
+        }
+      } else {
+        renderProductsGrid(g);
+      }
       renderStickyCart(g);
     }
 
@@ -2796,15 +2899,14 @@
       try {
         let savedOrderId = '';
         if (state.isCloud && state.gasUrl) {
-          const res = await postCloudAction({
+          const res = await postAndSyncCloud({
             action: 'upsertOrder',
             groupId: group.groupId,
             order: orderPayload,
             allowDuplicateName: Boolean(allowDuplicateName),
             adminPassword: state.adminUnlocked ? state.adminPassword : ''
-          });
+          }, group.groupId, state.adminUnlocked);
           savedOrderId = res.orderId;
-          await fetchCloudState(group.groupId, false, state.adminUnlocked);
         } else {
           const localRes = submitLocalOrder(group, orderPayload, Boolean(allowDuplicateName));
           if (!localRes.ok) {
@@ -3109,8 +3211,7 @@
       btn.disabled = true;
       try {
         if (state.isCloud && state.gasUrl) {
-          await postCloudAction({ action: 'updatePaymentReport', groupId: group.groupId, orderId, paymentMethod, paymentLast5, paymentNote });
-          await fetchCloudState(group.groupId, false, state.adminUnlocked);
+          await postAndSyncCloud({ action: 'updatePaymentReport', groupId: group.groupId, orderId, paymentMethod, paymentLast5, paymentNote }, group.groupId, state.adminUnlocked);
         } else {
           mutateLocalDb(db => {
             const o = db.orders.find(x => x.orderId === orderId);
@@ -3188,11 +3289,12 @@
       btn.disabled = true;
       try {
         if (state.isCloud && state.gasUrl) {
-          // 採 POST 驗證，密碼絕不出現於網址列（修復 M5）
-          await postCloudAction({ action: 'verifyAdmin', password: pw, groupId: state.activeGroupId });
+          // 採 POST 驗證（免鎖並一次回傳後台含回收桶資料，縮短 50% 解鎖時間）
+          const authRes = await postCloudAction({ action: 'verifyAdmin', password: pw, groupId: state.activeGroupId, returnState: true });
           state.adminUnlocked = true;
           state.adminPassword = pw;
-          await fetchCloudState(state.activeGroupId, false, true);
+          if (authRes && authRes.state && authRes.state.ok) applyCloudStateData(authRes.state);
+          else await fetchCloudState(state.activeGroupId, false, true);
         } else {
           const saved = localStorage.getItem(STORAGE_KEYS.LOCAL_ADMIN_PW) || 'admin123';
           if (pw !== saved) throw new Error('管理密碼錯誤（本機展示預設為 admin123）');
@@ -3313,8 +3415,7 @@
       const note = document.getElementById('adminStageNoteInput').value.trim();
       try {
         if (state.isCloud && state.gasUrl) {
-          await postCloudAction({ action: 'setGroupStage', adminPassword: state.adminPassword, groupId: g.groupId, stage: targetStage, stageNote: note });
-          await fetchCloudState(g.groupId, false, true);
+          await postAndSyncCloud({ action: 'setGroupStage', adminPassword: state.adminPassword, groupId: g.groupId, stage: targetStage, stageNote: note }, g.groupId, true);
         } else {
           mutateLocalDb(db => {
             const tg = db.groups.find(x => x.groupId === g.groupId);
@@ -3516,10 +3617,27 @@
     async function adminToggleOrder(orderId, changes) {
       const g = getActiveGroup();
       if (!g) return;
+      const snapshotOrders = state.isCloud ? JSON.parse(JSON.stringify(state.orders)) : null;
       try {
         if (state.isCloud && state.gasUrl) {
-          await postCloudAction(Object.assign({ action: 'updateOrderStatus', adminPassword: state.adminPassword, groupId: g.groupId, orderId }, changes));
-          await fetchCloudState(g.groupId, false, true);
+          // 樂觀更新 UI：點擊瞬間切換狀態，背景單次寫入同步，失敗則自動回滾
+          const localOrd = state.orders.find(x => x.orderId === orderId);
+          if (localOrd) {
+            if (changes.paymentStatus) localOrd.paymentStatus = changes.paymentStatus;
+            if (changes.pickupStatus) {
+              localOrd.pickupStatus = changes.pickupStatus;
+              localOrd.pickedAt = changes.pickupStatus === 'picked' ? new Date().toISOString() : '';
+            }
+            if (changes.clearAmountChanged) { localOrd.amountChanged = false; localOrd.amountChangeNote = ''; }
+            if (changes.clearManualOverride) { localOrd.manualOverride = false; localOrd.manualFinalAmount = ''; }
+            if (changes.manualFinalAmount !== undefined) {
+              localOrd.manualOverride = true;
+              localOrd.manualFinalAmount = Number(changes.manualFinalAmount);
+              localOrd.finalAmount = Number(changes.manualFinalAmount);
+            }
+            renderAdminWorkspace();
+          }
+          await postAndSyncCloud(Object.assign({ action: 'updateOrderStatus', adminPassword: state.adminPassword, groupId: g.groupId, orderId }, changes), g.groupId, true);
         } else {
           mutateLocalDb(db => {
             const o = db.orders.find(x => x.orderId === orderId);
@@ -3541,7 +3659,11 @@
         }
         showToast('已更新對帳／領貨狀態', 'success');
       } catch (err) {
-        showToast('更新失敗：' + err.message, 'error');
+        if (snapshotOrders) {
+          state.orders = snapshotOrders;
+          renderAdminWorkspace();
+        }
+        showToast('更新失敗，已恢復原狀態：' + err.message, 'error');
       }
     }
 
@@ -3571,8 +3693,7 @@
       const g = getActiveGroup();
       try {
         if (state.isCloud && state.gasUrl) {
-          await postCloudAction({ action: 'deleteOrder', adminPassword: state.adminPassword, groupId: g.groupId, orderId });
-          await fetchCloudState(g.groupId, false, true);
+          await postAndSyncCloud({ action: 'deleteOrder', adminPassword: state.adminPassword, groupId: g.groupId, orderId }, g.groupId, true);
         } else {
           mutateLocalDb(db => {
             const idx = db.orders.findIndex(x => x.orderId === orderId);
@@ -4076,12 +4197,11 @@
       try {
         if (state.isCloud && state.gasUrl) {
           if (mode === 'create') {
-            const res = await postCloudAction({ action: 'createGroup', adminPassword: state.adminPassword, group: { title, stage: 'open', deadline, config, items, bannerUrl } });
-            state.activeGroupId = res.groupId;
+            const res = await postAndSyncCloud({ action: 'createGroup', adminPassword: state.adminPassword, group: { title, stage: 'open', deadline, config, items, bannerUrl } }, '', true);
+            if (res.groupId) state.activeGroupId = res.groupId;
           } else {
-            await postCloudAction({ action: 'updateGroup', adminPassword: state.adminPassword, groupId: state.activeGroupId, group: { title, deadline, config, items, bannerUrl } });
+            await postAndSyncCloud({ action: 'updateGroup', adminPassword: state.adminPassword, groupId: state.activeGroupId, group: { title, deadline, config, items, bannerUrl } }, state.activeGroupId, true);
           }
-          await fetchCloudState(state.activeGroupId, false, true);
         } else {
           mutateLocalDb(db => {
             if (mode === 'create') {
@@ -4107,8 +4227,7 @@
       const next = !g.archived;
       try {
         if (state.isCloud && state.gasUrl) {
-          await postCloudAction({ action: 'setGroupStage', adminPassword: state.adminPassword, groupId: g.groupId, stage: getGroupStage(g), archived: next });
-          await fetchCloudState(g.groupId, false, true);
+          await postAndSyncCloud({ action: 'setGroupStage', adminPassword: state.adminPassword, groupId: g.groupId, stage: getGroupStage(g), archived: next }, g.groupId, true);
         } else {
           mutateLocalDb(db => {
             const tg = db.groups.find(x => x.groupId === g.groupId);
@@ -4125,9 +4244,8 @@
       if (!confirm(`確定要將整場「${g.title}」連同訂單移至回收桶嗎？\n（移入回收桶後仍可隨時一鍵還原）`)) return;
       try {
         if (state.isCloud && state.gasUrl) {
-          await postCloudAction({ action: 'deleteGroup', adminPassword: state.adminPassword, groupId: g.groupId });
           state.activeGroupId = '';
-          await fetchCloudState('', false, true);
+          await postAndSyncCloud({ action: 'deleteGroup', adminPassword: state.adminPassword, groupId: g.groupId }, '', true);
         } else {
           mutateLocalDb(db => {
             const idx = db.groups.findIndex(x => x.groupId === g.groupId);
@@ -4174,8 +4292,7 @@
     async function restoreTrashItem(trashId) {
       try {
         if (state.isCloud && state.gasUrl) {
-          await postCloudAction({ action: 'restoreTrash', adminPassword: state.adminPassword, trashId });
-          await fetchCloudState(state.activeGroupId, false, true);
+          await postAndSyncCloud({ action: 'restoreTrash', adminPassword: state.adminPassword, trashId }, state.activeGroupId, true);
         } else {
           mutateLocalDb(db => {
             const idx = db.trash.findIndex(t => t.trashId === trashId);
@@ -4197,8 +4314,7 @@
       if (!confirm('確定要「永久刪除」此項目嗎？此動作無法復原。')) return;
       try {
         if (state.isCloud && state.gasUrl) {
-          await postCloudAction({ action: 'purgeTrash', adminPassword: state.adminPassword, trashId });
-          await fetchCloudState(state.activeGroupId, false, true);
+          await postAndSyncCloud({ action: 'purgeTrash', adminPassword: state.adminPassword, trashId }, state.activeGroupId, true);
         } else {
           mutateLocalDb(db => { db.trash = db.trash.filter(t => t.trashId !== trashId); });
         }
@@ -4212,8 +4328,7 @@
       if (typed !== '清空') { showToast('已取消清空操作'); return; }
       try {
         if (state.isCloud && state.gasUrl) {
-          await postCloudAction({ action: 'purgeTrash', adminPassword: state.adminPassword, trashId: 'ALL' });
-          await fetchCloudState(state.activeGroupId, false, true);
+          await postAndSyncCloud({ action: 'purgeTrash', adminPassword: state.adminPassword, trashId: 'ALL' }, state.activeGroupId, true);
         } else {
           mutateLocalDb(db => { db.trash = []; });
         }
@@ -4268,8 +4383,7 @@
         const data = JSON.parse(await file.text());
         if (!data || !Array.isArray(data.groups) || data.groups.length === 0) throw new Error('備份格式不正確');
         if (state.isCloud && state.gasUrl) {
-          const res = await postCloudAction({ action: 'importBackup', adminPassword: state.adminPassword, backup: data });
-          await fetchCloudState(data.groups[0].groupId, false, true);
+          const res = await postAndSyncCloud({ action: 'importBackup', adminPassword: state.adminPassword, backup: data, groupId: data.groups[0].groupId }, data.groups[0].groupId, true);
           showToast(`還原完成（新增 ${res.insertedOrders} 筆、更新去重 ${res.updatedOrders} 筆）`, 'success');
         } else {
           mutateLocalDb(db => {
